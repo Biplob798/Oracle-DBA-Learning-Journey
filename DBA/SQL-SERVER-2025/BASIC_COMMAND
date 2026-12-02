@@ -328,3 +328,340 @@ select replace('Dhaka', 'D' , 'B');
 --stuff
 
 select stuff('Dhaka', 1,3,'BK');
+
+-- Datetime functions
+
+SQL DateTime Functions
+
+Function Name | Description
+--------------|----------------------------------------------------------
+ISDATE        | Valid date check করে
+GETDATE       | SQL Server যে সিস্টেমে আছে তার Date and Time দেখায়
+GETUTCDATE    | UTC Date and Time দেখায়
+DAY           | কোন Date থেকে ‘দিন’ রিটার্ন করে
+MONTH         | কোন Date থেকে ‘মাস’ রিটার্ন করে
+DATEPART      | কোন Date থেকে যে কোন অংশ রিটার্ন করে
+DATEADD       | কোন Date –এর সাথে যেকোন কিছু যোগ করে
+DATEDIFF      | দুইটি Date –এর মধ্যে পার্থক্য বের করে
+
+
+-- 1. ISDATE: Checks if an expression is a valid date (returns 1 for true, 0 for false)
+SELECT ISDATE('2026-12-02') AS IsValidDate;
+
+-- 2. GETDATE: Returns the current system date and time of the SQL Server
+SELECT GETDATE() AS CurrentSystemDateTime;
+
+-- 3. GETUTCDATE: Returns the current UTC (Coordinated Universal Time) date and time
+SELECT GETUTCDATE() AS CurrentUTCDateTime;
+
+-- 4. DAY: Returns the day of the month (as an integer) from a specified date
+SELECT DAY('2026-12-02') AS DayOfMonth;
+
+-- 5. MONTH: Returns the month (as an integer) from a specified date
+SELECT MONTH('2026-12-02') AS MonthOfYear;
+
+-- 6. DATEPART: Returns a specified part (year, quarter, month, day, hour, etc.) of a date as an integer
+SELECT DATEPART(YEAR, '2026-12-02') AS YearPart;
+SELECT DATEPART(WEEKDAY, '2026-12-02') AS WeekdayPart;
+
+-- 7. DATEADD: Adds (or subtracts) a specified time interval to a date
+SELECT DATEADD(DAY, 10, '2026-12-02') AS DateAfter10Days;
+SELECT DATEADD(MONTH, -2, '2026-12-02') AS Date2MonthsAgo;
+
+-- 8. DATEDIFF: Returns the difference (count of intervals) between two dates
+SELECT DATEDIFF(DAY, '2026-01-01', '2026-12-02') AS DaysDifference;
+SELECT DATEDIFF(YEAR, '2000-05-15', GETDATE()) AS AgeInYears;
+
+
+
+-- isdate() function
+select isdate ( '1 may 2023') as IsValidDate;
+select isdate ( '41 may 2023') as IsValidDate;
+select isdate ( 'hello') as IsValidDate;
+select isdate('2026-12-02') as IsValidDate;
+
+-- getdate() function
+
+select getdate() as CurrentSystemDateTime;
+
+-- getutcdate() function
+select getutcdate() as CurrentUTCDateTime;
+
+-- day() function
+declare @date datetime = '2026-12-02';
+select day(@date) as DayOfMonth;
+
+select day('2026-12-02') as DayOfMonth;
+
+-- month() function
+select month('2026-12-02') as MonthOfYear;
+select month(@date) as MonthOfYear;
+-- year() function
+select year('2026-12-02') as YearPart;  
+select year(@date) as YearPart;
+
+-- datepart() function -[ carry two parameters: datepart, datess]
+select getdate() as CurrentDateTime;
+select datepart(year, getdate()) as YearPart;
+select datepart(month, getdate()) as MonthPart;
+select datepart(day, getdate()) as DayPart;
+select datepart(hour, getdate()) as HourPart;
+select datepart(minute, getdate()) as MinutePart;
+select datepart(second, getdate()) as SecondPart;
+select datepart(weekday, getdate()) as WeekdayPart;
+select datepart(quarter, getdate()) as QuarterPart;
+select datepart(millisecond, getdate()) as MillisecondPart;
+select datepart(nanosecond, getdate()) as NanosecondPart;
+
+-- dateadd() function [ carry three parameters: datepart, number, date]
+declare @date datetime = getdate();
+select dateadd(day, 10, @date) as DateAfter10Days;
+select dateadd(month, -2, @date) as Date2MonthsAgo;
+select dateadd(year, 5, @date) as DateAfter5Years;
+
+-- datediff() function [ carry three parameters: datepart, startdate, enddate]
+select datediff(day, '2026-01-01', '2026-12-02') as DaysDifference;
+select datediff(year, '2000-05-15', getdate()) as AgeInYears;
+
+
+-- Built-in function : Mathematical Functions
+
+SQL Math Functions
+
+Function Name   | Description
+----------------|--------------------------------------------------
+SIN / COS / TAN | ত্রিকোণমিতিক ক্যালকুলেশন করে
+LOG / LOG10     | Logarithmic value দেখায়
+SQUARE          | কোন সংখ্যার বর্গ (square) রিটার্ন করে
+POWER           | কোন সংখ্যার যে কোন সংখ্যক Power রিটার্ন করে
+SQRT            | কোন সংখ্যার বর্গমূল রিটার্ন করে
+CEILING         | দশমিক সংখ্যাকে পূর্ণ সংখ্যায় পরিণত করে
+FLOOR           | দশমিক সংখ্যাকে পূর্ণ সংখ্যায় পরিণত করে
+ROUND           | কোন সংখ্যার উপর Round-off apply করে
+ABS             | Absolute (সব সময় পজিটিভ) value রিটার্ন করে
+RAND            | Random সংখ্যা জেনারেট করে
+
+
+-- 1. SIN / COS / TAN: Trigonometric calculations (angles in radians)
+SELECT SIN(0) AS SinValue;
+SELECT COS(0) AS CosValue;
+SELECT TAN(0) AS TanValue;
+
+-- 2. LOG / LOG10: Natural logarithm (base e) and base-10 logarithm
+SELECT LOG(10) AS NaturalLog;
+SELECT LOG10(100) AS Base10Log;
+
+-- 3. SQUARE: Returns the square of a number (x^2)
+SELECT SQUARE(5) AS SquaredValue;
+
+-- 4. POWER: Raises a number to a specified power (x^y)
+SELECT POWER(2, 4) AS PowerValue;
+
+-- 5. SQRT: Returns the square root of a positive number
+SELECT SQRT(25) AS SquareRootValue;
+
+-- 6. CEILING: Rounds up to the smallest integer greater than or equal to the number
+SELECT CEILING(4.2) AS CeilingValue;
+
+-- 7. FLOOR: Rounds down to the largest integer less than or equal to the number
+SELECT FLOOR(4.8) AS FloorValue;
+
+-- 8. ROUND: Rounds a numeric value to a specified length or precision
+SELECT ROUND(123.4567, 2) AS RoundedTwoDecimals;
+SELECT ROUND(123.4567, 0) AS RoundedInteger;
+
+-- 9. ABS: Returns the absolute (non-negative) value of a number
+SELECT ABS(-42.5) AS AbsoluteValue;
+
+-- 10. RAND: Returns a pseudo-random float value between 0 (inclusive) and 1 (exclusive)
+SELECT RAND() AS RandomValue;
+SELECT RAND(100) AS SeededRandomValue;
+
+
+-- sin(), cos(), tan() function
+select sin(90*PI()/180) as SinValue;
+select cos(90*PI()/180) as CosValue;
+select tan(90*PI()/180) as TanValue;
+
+
+-- log(), log10() function
+select log(1000) as NaturalLog;
+select log10(1000) as Base10Log;
+
+-- square() function [carry one parameter: number]
+select square(5) as SquaredValue;
+
+-- power() function [carry two parameters: number, power]
+select power(2, 4) as PowerValue;
+
+
+-- sqrt() function [carry one parameter: number]
+select sqrt(25) as SquareRootValue;
+
+-- ceiling() function [carry one parameter: number]
+select ceiling(4.2) as CeilingValue;
+
+-- floor() function [carry one parameter: number]
+select floor(4.8) as FloorValue;
+
+-- round() function [carry two parameters: number, decimal places]
+select round(123.4567, 2) as RoundedTwoDecimals;
+select round(123.4567, 0) as RoundedInteger;
+select round(123.4567, -1) as RoundedToNearestTen;
+select round(123.4567765, 4,0) as RoundedToNearestHundred;
+select round(123.4567765, 4,2) as RoundedToNearestHundred;
+
+
+-- abs() function [carry one parameter: number and return absolute value]
+select abs(4-10)
+select abs(-42.5) as AbsoluteValue; 
+
+
+-- rand() function [carry one parameter: seed value]
+select rand() as RandomValue;
+select rand() as RandomValue;
+select rand() as RandomValue;
+select rand() as RandomValue;
+select rand() as RandomValue;
+
+select rand(100) as SeededRandomValue;
+ 
+
+
+-- conversion functions
+
+SQL Conversion Functions
+
+Function Name | Description
+--------------|----------------------------------------
+CAST ()       | এক ডাটা টাইপকে অন্য ডাটা টাইপে পরিবর্তন করে
+CONVERT ()    | এক ডাটা টাইপকে অন্য ডাটা টাইপে পরিবর্তন করে
+
+
+-- 1. CAST(): Converts an expression from one data type to another (ANSI SQL standard)
+SELECT CAST('12345' AS INT) AS StringToInt;
+SELECT CAST(123.456 AS DECIMAL(10, 2)) AS FloatToDecimal;
+SELECT CAST(GETDATE() AS VARCHAR(30)) AS DateToString;
+
+-- 2. CONVERT(): Converts a data type and supports optional style formatting (SQL Server)
+SELECT CONVERT(INT, '12345') AS StringToInt;
+SELECT CONVERT(VARCHAR(20), GETDATE(), 103) AS DateDDMMYYYY;  -- Style 103: dd/mm/yyyy
+SELECT CONVERT(VARCHAR(20), GETDATE(), 23) AS DateYYYYMMDD;   -- Style 23: yyyy-mm-dd
+
+-- CAST() function [carry two parameters: expression, data type]
+declare @varCast varchar(10) = '12345';
+select cast(@varCast);
+select cast(@varCast as int) as StringToInt;
+select cast(@varCast as int)+10 
+select 'Now the time is ' + cast(getdate() as varchar(30)) as DateToString;
+
+-- CONVERT() function [carry three parameters: data type, expression, style]
+select 'Now the time is ' + convert(varchar(30), getdate()) as DateToString;
+
+
+
+-- Windows Functions
+
+
+Window Function কি?
+
+* Set of Row –এর উপর অপারেশন বা ক্যালকুলেশন চালায়
+* একাধিক row return করে
+* প্রতি row –এর জন্যই ভ্যালু দেখায়
+
+
+> Aggregate Window Function: SUM(), MAX(), MIN(), AVG(), COUNT() etc.
+> Rank Window Function: RANK(), DENSE_RANK(), ROW_NUMBER() etc.
+> Value Window Function: LAG(), LEAD(), FIRST_VALUE(), LAST_VALUE()
+
+
+-- Sample table তৈরি
+CREATE TABLE #Employees (
+    EmpName VARCHAR(50),
+    Department VARCHAR(30),
+    Salary INT
+);
+
+INSERT INTO #Employees VALUES
+('Rahim',  'IT', 50000),
+('Karim',  'IT', 60000),
+('Salma',  'IT', 60000),
+('Nadia',  'HR', 40000),
+('Tarek',  'HR', 45000);
+
+-- Window Function ব্যবহার (প্রতিটি row-ই থাকবে + Department অনুযায়ী Avg ও Rank দেখাবে)
+SELECT 
+    EmpName,
+    Department,
+    Salary,
+    AVG(Salary) OVER (PARTITION BY Department) AS DeptAvgSalary,
+    ROW_NUMBER() OVER (PARTITION BY Department ORDER BY Salary DESC) AS RowNum,
+    RANK() OVER (PARTITION BY Department ORDER BY Salary DESC) AS SalaryRank,
+    DENSE_RANK() OVER (PARTITION BY Department ORDER BY Salary DESC) AS DenseSalaryRank
+FROM #Employees;
+
+DROP TABLE #Employees;
+
+
+window_function_name([all] expression)
+over(
+    [partition_definition]
+    [order_definition]
+)
+
+-- aggregate window function:
+-- sum(), avg(), count(), min(), max()
+
+select p.BrandName,sum(p.price) totalprice
+from Products p
+group by p.BrandName
+order by p.BrandName
+
+
+
+select p.ProductName, p.BrandName,sum(p.price) 
+over(partition by p.BrandName order by p.ProductName) totalprice
+from Products p
+order by p.BrandName
+
+-- rank window function
+-- row_number(), rank(), dense_rank()
+
+SELECT 
+    p.*,
+    ROW_NUMBER() OVER (PARTITION BY p.BrandName ORDER BY p.price) AS RowNumber
+FROM products p;
+
+
+
+SELECT 
+    p.*,
+    RANK() OVER (PARTITION BY p.BrandName ORDER BY p.price) AS PriceRank
+FROM products p;
+
+
+SELECT 
+    p.*,
+    DENSE_RANK() OVER (PARTITION BY p.BrandName ORDER BY p.price) AS PriceRank
+FROM products p;
+
+
+-- value window function
+-- lag(), lead(), first_value(), last_value()
+-- lead(fetech_from,row_interval,default_value) [ carry three parameters: fetche_from, row_interval, default_value]
+SELECT 
+    p.*,
+    LAG(p.price) OVER (PARTITION BY p.BrandName ORDER BY p.price) AS PreviousPrice,
+    LEAD(p.price) OVER (PARTITION BY p.BrandName ORDER BY p.price) AS NextPrice
+FROM products p;
+
+
+SELECT 
+    p.*,
+    FIRST_VALUE(p.price) OVER (PARTITION BY p.BrandName ORDER BY p.price) AS FirstPrice,
+    LAST_VALUE(p.price) OVER (
+        PARTITION BY p.BrandName 
+        ORDER BY p.price 
+        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+    ) AS LastPrice
+FROM products p;
