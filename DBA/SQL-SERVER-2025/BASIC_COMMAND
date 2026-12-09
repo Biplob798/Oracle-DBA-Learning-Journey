@@ -665,3 +665,289 @@ SELECT
         ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
     ) AS LastPrice
 FROM products p;
+
+
+Sub-Query / Nested Query কি?
+
+➤ এক কুয়েরির ভিতর আরেক কুয়েরি লেখা
+➤ এক কুয়েরির রেজাল্ট আরেক কুয়েরিতে ব্যবহার করা
+
+-- sub-query example
+-- subquery in select statement
+
+
+SELECT
+    p.ProductName,
+    p.BrandName,
+    p.Price,
+    (
+        SELECT AVG(p2.Price)
+        FROM Products AS p2
+        WHERE p2.BrandName = p.BrandName
+    ) AS AvgBrandPrice
+FROM Products AS p;
+
+
+-- subquery in where clause
+select p.ProductName, p.BrandName, p.Price
+from Products p
+where p.Price > (
+    select avg(p2.Price)
+    from Products p2
+    where p2.BrandName = p.BrandName
+);
+
+
+-- subquery in from clause
+select p.BrandName, avg(p.Price) as AvgPrice
+from Products p
+group by p.BrandName
+
+
+-- join 
+Join
+
+-- Inner
+-- Outer
+-- Self
+-- Cross
+
+-- Left Outer
+-- Right Outer
+-- Full Outer
+
+-- Inner Join
+select p.ProductName, p.BrandName, c.CustomerName
+from Products p
+inner join Customer c on p.CustomerId = c.CustomerId
+
+-- outer join
+
+
+select * from 
+from tabel1 
+left/right/full join tabel2
+on tabel1.column = tabel2.column
+
+-- left outer join
+-- right outer join
+-- full outer join
+
+-- self join
+
+select e1.EmpName as Employee, e2.EmpName as Manager
+from Employees e1 
+left join Employees e2 on e1.ManagerId = e2.EmpId
+
+-- cross join/Cartesian product
+select p.ProductName, c.CustomerName
+from Products p
+cross join Customer c
+
+
+
+-------- sql advance topic --------
+
+
+-- trigger
+
+-- basic structure
+-- create trigger
+create trigger [trigger_name]
+on [tabel_name]
+[after/for/instead of]
+[inset/update/delete]
+as
+{trigger_body}
+
+-- update trigger
+
+alter trigger [trigger_name]
+on [tabel_name]
+[after/for/instead of]
+[inset/update/delete]
+as
+{trigger_body}
+
+CREATE TABLE Products
+(
+	ProductId int NOT NULL Identity(1,1) PRIMARY KEY,
+	ProductName VARCHAR(200) NOT NULL,
+	BrandName VARCHAR(200) NOT NULL,
+	ReceiveDate DATE NULL,
+	AvailableStock FLOAT NOT NULL,
+	Price MONEY NOT NULL,
+	CreateDate DateTime not null default getdate(),
+	ModifyDate DateTime not null default getdate()
+);
+
+
+
+
+-- Inser Data
+INSERT INTO Products (ProductName, BrandName, ReceiveDate, AvailableStock, Price)
+VALUES 
+('Logitech MX Master 3', 'Logitech', '2022-07-18', 100, 99.99),
+('Apple Magic Keyboard', 'Apple', '2022-03-28', 200, 199.99),
+('Samsung T7 Portable SSD', 'Samsung', '2022-04-15', 150, 179.99),
+('990 Pro 2TB SSD', 'Samsung', '2022-09-07', 300, 279.99),
+('Magic Mouse', 'Apple', '2022-03-28', 50, 99.99),
+('SIGNATURE K650', 'Logitech', '2022-03-28', 100, 49.99),
+('870 Evo SATA 250GB', 'Samsung', '2022-03-28', 75, 49.99),
+('MX Key Mini', 'Logitech', '2022-03-28', 200, 99.99),
+('Samsung T5 Portable SSD', 'Samsung', '2022-03-28', 100, 197.99),
+('AirTag Leasther Loop', 'Apple', '2022-03-28', 20, 39.99)
+
+
+
+-- Create Table AuditRecord
+CREATE TABLE AuditRecord
+(
+	RecordId INT NOT NULL PRIMARY KEY IDENTITY(1,1),
+	ActionName VARCHAR(50) NOT NULL,
+	TableName VARCHAR(50) NOT NULL,
+	ColumnName VARCHAR(50) NULL,
+	PreviousValue VARCHAR(500) NULL,
+	ModifedValue VARCHAR(500) NULL,
+	CreateDate DATETIME NOT NULL DEFAULT GETDATE() 
+);
+
+
+
+-- create trigger 
+create trigger TR_Products_Insert
+on Products 
+after of insert
+as
+begin
+insert into AuditRecord(actionName,TableName)
+values('Insert', 'Products')
+print('This is a trigger!!!')
+end;
+
+
+
+
+
+ALTER TRIGGER TR_Products_Insert
+ON Products
+INSTEAD OF INSERT
+AS
+BEGIN
+insert into AuditRecord(actionName,TableName)
+values('Insert', 'Products')
+print('This is a trigger!!!')
+END;
+
+drop trigger [trigger_name]
+
+--virtual tables
+-- 1. inserted
+-- 2. deleted
+
+
+drop trigger [TR_Products_Insert]
+
+create TRIGGER [dbo].[TR_Products_Insert]
+ON [dbo].[Products]
+for insert
+AS
+BEGIN
+-- insert into AuditRecord(actionName,TableName)
+-- values('Delete', 'Products')
+-- print('This is a trigger!!!')
+select * from inserted; 
+select * from deleted; 
+END;
+
+
+
+INSERT INTO Products (ProductName, BrandName, ReceiveDate, AvailableStock, Price)
+VALUES 
+('Logitech MX Master 3', 'Logitech', '2022-07-18', 100, 99.99),
+('Apple Magic Keyboard', 'Apple', '2022-03-28', 200, 199.99)
+
+
+
+create TRIGGER [dbo].[TR_Products_update]
+ON [dbo].[Products]
+for update
+AS
+BEGIN
+-- insert into AuditRecord(actionName,TableName)
+-- values('Delete', 'Products')
+-- print('This is a trigger!!!')
+select * from inserted; 
+select * from deleted; 
+END;
+
+update Products
+set BrandName = 'B-404'
+where ProductId = 48
+
+select * from AuditRecord
+
+
+USE master;
+GO
+ALTER TABLE dbo.AuditRecord
+ADD PK VARCHAR(100) NULL;
+ALTER TRIGGER [dbo].[TR_Products_update]
+ON [dbo].[Products]
+AFTER UPDATE
+AS
+BEGIN
+
+
+    INSERT INTO dbo.AuditRecord (ActionName, TableName,PK)
+    SELECT 'Update', 'Products',i.ProductId
+    FROM inserted i;
+END;
+
+select * from Products
+update Products
+set BrandName = 'B-405'
+where ProductId = 6
+
+select * from AuditRecord
+
+
+
+ALTER TRIGGER [dbo].[TR_Products_update]
+ON [dbo].[Products]
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    INSERT INTO dbo.AuditRecord (ActionName, TableName, PK, ColumnName, PreviousValue, ModifedValue)
+    SELECT
+        'Update',
+        'Products',
+        i.ProductId,
+        'Price',
+        CAST(d.Price AS VARCHAR(500)),
+        CAST(i.Price AS VARCHAR(500))
+    FROM inserted AS i
+    INNER JOIN deleted AS d
+        ON i.ProductId = d.ProductId
+    WHERE i.Price <> d.Price;
+
+    PRINT 'hello';
+END;
+
+
+-- Dynamic sql
+
+
+
+-- sql temp table
+
+-- create temp table
+select *  
+into #tempProduct_1
+from Products
+
+select * from #tempProduct_1
+select * from products
+
