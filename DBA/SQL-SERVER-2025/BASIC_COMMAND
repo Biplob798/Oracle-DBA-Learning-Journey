@@ -951,3 +951,211 @@ from Products
 select * from #tempProduct_1
 select * from products
 
+
+-- CTE
+
+-- type of ctes:
+-- 1. non-recursive
+-- 2. recursive
+
+-- cte syntax
+
+-- with cte_name(colum_names)
+-- as(
+--     query_body
+-- )
+-- statement
+
+
+CREATE TABLE Dummy_Sales
+(
+    Id INT PRIMARY KEY identity(1,1),
+    StoreId INT,
+    ProductName VARCHAR(100) NOT NULL,
+    SalesValue DECIMAL(10, 2)
+);
+
+
+INSERT INTO Dummy_Sales (StoreId, ProductName, SalesValue)
+VALUES
+    (1, 'Product A', 50.00),
+    (2, 'Product B', 75.50),
+    (3, 'Product C', 25.75),
+    (4, 'Product A', 30.00),
+    (5, 'Product B', 62.50),
+    (1, 'Product C', 15.25),
+    (2, 'Product A', 40.00),
+    (3, 'Product B', 81.20),
+    (4, 'Product C', 29.99),
+    (5, 'Product A', 55.50),
+    (1, 'Product B', 90.75),
+    (2, 'Product C', 35.25),
+    (3, 'Product A', 20.00),
+    (4, 'Product B', 50.50),
+    (5, 'Product C', 10.75),
+    (1, 'Product A', 65.00),
+    (2, 'Product B', 95.25),
+    (3, 'Product C', 45.75),
+    (4, 'Product A', 70.00),
+    (5, 'Product B', 82.50),
+    (1, 'Product C', 30.50),
+    (2, 'Product A', 55.00),
+    (3, 'Product B', 12.75),
+    (4, 'Product C', 40.99),
+    (5, 'Product A', 68.50),
+    (1, 'Product B', 80.25),
+    (2, 'Product C', 37.75),
+    (3, 'Product A', 22.00),
+    (4, 'Product B', 65.50),
+    (5, 'Product C', 18.75);
+
+-- TOTAL SALES FROM EACH STORE
+
+SELECT S.STOREId, sum(s.SalesValue) total_sales
+from Dummy_Sales s
+group by s.StoreID
+
+-- Avg sales for all store
+
+select avg(s2.total_sales) avg_sales
+from 
+(
+    select s.storedId, sum(s.salesValue) total_sales
+    from dummy_sales s
+    group by s.StoreID
+)
+
+-- get store where total_sales> avg_sales
+
+ 
+-- stored procedure
+
+-- execution plan
+
+-- create stored procedure
+
+create procedure procedure_name
+parameters
+as begin
+query_body
+end
+
+
+
+create procedure sp_selectProducts
+@productID int
+as
+begin
+select * from products p
+where p.productId=@productID
+end
+
+
+
+exec sp_selectProducts 25
+
+
+-- user defined function
+
+1. scalar 
+2. table valued function
+
+
+create udf
+
+create function function_name(parameters)
+returns return_type
+as
+begin
+statement_1
+statement_2
+return return_value
+end
+
+
+
+-- pivot Table
+
+
+CREATE TABLE Grades(
+  [Student] VARCHAR(50),
+  [Subject] VARCHAR(50),
+  [Marks]   INT
+)
+
+
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('John Doe', 'Math', 95);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Jane Smith', 'Math', 87);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Tom Johnson', 'Math', 76);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Sara Wilson', 'Math', 92);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Mike Brown', 'Math', 88);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Emily Davis', 'Math', 78);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Chris Lee', 'Math', 90);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Laura Miller', 'Math', 85);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Alex Clark', 'Math', 93);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Olivia White', 'Math', 89);
+
+-- Chemistry
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Daniel Harris', 'Chemistry', 88);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Sophia Hall', 'Chemistry', 95);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('William Turner', 'Chemistry', 78);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Ava Martinez', 'Chemistry', 86);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Michael Adams', 'Chemistry', 92);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Emma Baker', 'Chemistry', 91);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Ethan Garcia', 'Chemistry', 84);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Mia Scott', 'Chemistry', 89);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('James Allen', 'Chemistry', 77);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Lily Hall', 'Chemistry', 83);
+
+-- Physics
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('John Doe', 'Physics', 85);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Jane Smith', 'Physics', 92);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Tom Johnson', 'Physics', 78);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Sara Wilson', 'Physics', 89);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Mike Brown', 'Physics', 91);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Emily Davis', 'Physics', 82);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Chris Lee', 'Physics', 94);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Laura Miller', 'Physics', 87);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Alex Clark', 'Physics', 88);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Olivia White', 'Physics', 90);
+
+-- Biology
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Daniel Harris', 'Biology', 76);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Sophia Hall', 'Biology', 83);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('William Turner', 'Biology', 92);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Ava Martinez', 'Biology', 88);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Michael Adams', 'Biology', 89);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Emma Baker', 'Biology', 85);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Ethan Garcia', 'Biology', 91);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Mia Scott', 'Biology', 79);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('James Allen', 'Biology', 84);
+INSERT INTO Grades ([Student], [Subject], [Marks]) VALUES ('Lily Hall', 'Biology', 87);
+
+select * from Grades
+
+SELECT *
+FROM (
+    SELECT
+        student,
+        [subject],
+        marks
+    FROM grades
+) AS bq
+PIVOT (
+    AVG(marks)
+    FOR [subject] IN ([math], [physics], [chemistry], [biology])
+) AS pq;
+
+
+-- merge statement 
+
+basic syntax
+
+merge into targe_table
+using source_table on join_conditionnn
+when mached then
+[statement]
+when not mached by target then
+[statement]
+when not mached by source then
+[statement]
