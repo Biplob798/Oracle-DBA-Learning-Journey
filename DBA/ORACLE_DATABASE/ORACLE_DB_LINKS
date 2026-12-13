@@ -1,0 +1,45 @@
+-- sqlplus / as sysdba
+-- 1. Check the current database and instance names
+select name from v$database;
+select instance_name from v$instance;
+
+-- 2. Create a database link
+-- Syntax:
+--   create database link link_name
+--     connect to remote_user identified by remote_password
+--     using 'tns_alias or host:port/service_name';
+
+-- Run ONE of the two options below.
+-- Option A: TNS alias (must be in tnsnames.ora on the DB server)
+create database link link1
+  connect to hr identified by hr
+  using 'dblfr';
+
+-- Option B: IP address, port and service name
+create database link link1
+  connect to hr identified by hr
+  using '192.168.0.222:1524/dblfr';
+
+
+-- FOR CHECK LINK LIST OF DATABASE  
+
+select db_link from user_db_links;
+select db_link,password,host from user_db_links;
+
+
+-- 3. Test the link
+select * from dual@link1;
+
+-- 4. List database links
+select db_link, username, host from user_db_links;
+
+-- 5. Query remote data
+select * from hr.departments@link1;
+
+-- 6. Insert remote data
+insert into hr.departments@link1 (department_id, department_name)
+values (1, 'demo');
+commit;
+
+-- 7. Drop the link (only when no longer needed)
+drop database link link1;
