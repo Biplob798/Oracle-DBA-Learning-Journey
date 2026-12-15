@@ -217,7 +217,7 @@ Instead, open a **brand-new SSH session logging in as `oracle` directly**:
 5. Check ✅ **"X11-Forwarding"**
 6. Click **OK** and log in with the oracle password 
 
-
+export CV_ASSUME_DISTID=RHEL8.5
 export CV_ASSUME_DISTID=OEL7.6
 echo $DISPLAY
 xdpyinfo

@@ -1,0 +1,226 @@
+# Reset the Root Password on RHEL 7.9 / RHEL 8.x
+
+Recover access to a RHEL server when the `root` password is lost, using the GRUB `rd.break` method.
+
+| | |
+|---|---|
+| **Tested on** | RHEL 7.9 (VirtualBox VM) |
+| **Also applies to** | RHEL 7.x and RHEL 8.x (differences are listed below) |
+| **Needs** | Console access (VM console, physical keyboard/monitor, iDRAC/iLO) and a reboot |
+| **Downtime** | A few minutes to 30+ minutes (SELinux relabel on first boot) |
+
+> **Warning:** Use this only on systems you own or are authorized to administer.
+> On a production server, take a snapshot or backup first and do this in a maintenance window.
+
+---
+
+## Prerequisites
+
+- Console access to the server. SSH does not work, because the server must be rebooted.
+- The GRUB menu is not password-protected. If it is, you need the GRUB password, or use [Alternative: Rescue Mode](#alternative-rescue-mode-from-installation-iso).
+- The disk is not LUKS-encrypted, or you know the disk passphrase.
+
+---
+
+## Procedure
+
+### Step 1: Restart the server and open the GRUB menu
+
+Restart the server. When the GRUB menu appears, press `Esc` (or any arrow key) to stop the countdown. The menu only waits about 3 seconds.
+
+Select the first entry (the newest kernel):
+
+```
+Red Hat Enterprise Linux Server (3.10.0-1160.el7.x86_64) 7.9 (Maipo)
+```
+
+### Step 2: Edit the boot entry
+
+Press `e` to edit the selected entry.
+
+### Step 3: Add `rd.break` to the kernel line
+
+Use the arrow keys to find the line that starts with:
+
+- `linux16` on RHEL 7
+- `linux` or `linuxefi` on RHEL 8
+
+Go to the **end of that line** (it may wrap onto several screen lines, but it is one line), add a space, and type:
+
+```
+rd.break
+```
+
+Example result on RHEL 7.9:
+
+```
+linux16 /vmlinuz-3.10.0-1160.el7.x86_64 root=/dev/mapper/rhel-root ro crashkernel=auto spectre_v2=retpoline rd.lvm.lv=rhel/root rd.lvm.lv=rhel/swap rhgb quiet LANG=en_US.UTF-8 rd.break
+```
+
+Do not change the `initrd` / `initrd16` line below it.
+
+### Step 4: Boot with the change
+
+Press `Ctrl+X`. The system boots to an emergency shell:
+
+```
+switch_root:/#
+```
+
+### Step 5: Reset the password
+
+Run the commands below one at a time.
+
+```bash
+mount -o remount,rw /sysroot
+chroot /sysroot
+passwd root
+touch /.autorelabel
+exit
+exit
+```
+
+When `passwd root` asks for the new password, nothing is shown while you type. This is normal. Enter it twice.
+
+A message like `BAD PASSWORD: The password fails the dictionary check` is only a warning. The reset still succeeds if you see:
+
+```
+passwd: all authentication tokens updated successfully.
+```
+
+### Step 6: Wait for the reboot
+
+After the second `exit`, the system continues booting.
+
+- The first boot is slow because SELinux relabels all files.
+- The screen may stay black with a blinking cursor.
+- The system reboots by itself once more when the relabel finishes.
+
+**Do not power off or reset the server during the relabel.**
+
+### Step 7: Log in
+
+At the login screen:
+
+1. Click **Not listed?** if `root` is not shown.
+2. Enter `root` and click **Next**.
+3. Enter the new password and click **Sign In**.
+
+If the GUI does not accept it, press `Ctrl+Alt+F3` and log in on the text console.
+
+### Step 8: Verify
+
+```bash
+whoami
+getenforce
+systemctl --failed
+```
+
+Expected:
+
+- `whoami` prints `root`
+- `getenforce` prints `Enforcing`
+- `systemctl --failed` lists no failed services
+
+Then check that your applications and databases started normally, and change the root password to a strong one if you used a weak one:
+
+```bash
+passwd
+```
+
+---
+
+## What each command does
+
+| Command | What it does | Why it is needed |
+|---|---|---|
+| `mount -o remount,rw /sysroot` | Remounts the real root filesystem as read/write | In the emergency shell it is mounted read-only, so `passwd` cannot save changes without this |
+| `chroot /sysroot` | Makes `/sysroot` the new `/` | Without it, `passwd` changes the temporary boot environment, not your real system |
+| `passwd root` | Sets a new password for `root` | This is the actual reset; it writes to `/etc/shadow` |
+| `touch /.autorelabel` | Creates a flag file that triggers an SELinux relabel on next boot | See the SELinux section below |
+| `exit` (first) | Leaves the `chroot` | Returns to the emergency shell |
+| `exit` (second) | Leaves the emergency shell | Boot continues into the real system |
+
+Do the steps in this order.
+
+---
+
+## Why `touch /.autorelabel` is required
+
+SELinux labels every file, and the `rd.break` shell runs before SELinux is loaded. When `passwd` rewrites `/etc/shadow` there, the file gets a wrong or missing label. After a normal reboot, SELinux blocks the login process from reading it, and the correct password is rejected.
+
+The `/.autorelabel` file makes the system relabel everything on the next boot, fix the label, delete the flag file, and reboot.
+
+Faster alternative for a single file, run inside the `chroot`: `restorecon -v /etc/shadow`. The full relabel is safer.
+
+Impact on a production server:
+
+- The relabel only changes SELinux labels. File contents, ownership, permissions and application data are not changed.
+- Labels set manually with `chcon` are reset to the policy default. Labels set with `semanage fcontext` are kept. If an application fails after boot, check `ausearch -m avc -ts recent` and fix with `semanage fcontext` and `restorecon -Rv <path>`.
+- Network mounts such as NFS are generally skipped.
+- Update any script, monitoring tool or automation that uses the old root password.
+
+---
+
+## RHEL 7 vs RHEL 8
+
+| | RHEL 7.x | RHEL 8.x |
+|---|---|---|
+| Kernel line in GRUB | `linux16` | `linux` or `linuxefi` |
+| Prompt after `chroot` | `sh-4.2#` | `bash-4.4#` |
+| Emergency shell prompt | `switch_root:/#` | `switch_root:/#` |
+| Commands | same | same |
+
+---
+
+## Troubleshooting
+
+| Problem | Likely cause | Fix |
+|---|---|---|
+| `Authentication token manipulation error` | Filesystem still read-only | Run `mount -o remount,rw /sysroot`, then `passwd root` again |
+| New password rejected after reboot | `touch /.autorelabel` was skipped | Repeat the procedure and include the relabel step |
+| Prompt did not change to `sh-4.2#` / `bash-4.4#` | `chroot` failed | Check that `ls /sysroot` shows files; repeat the `mount` step |
+| `Sorry, passwords do not match` | Typing mistake | Run `passwd root` again |
+| Boot looks frozen after the second `exit` | SELinux relabel in progress | Wait; it can take 15-30 minutes or more on large disks |
+| Cannot edit the GRUB entry | GRUB is password-protected | Use rescue mode from the ISO |
+| Asked for a passphrase at boot | Disk is LUKS-encrypted | Enter the disk passphrase; the reset does not bypass encryption |
+| Root login disabled on a cloud image | Root is locked by design | Check with `passwd -S root` and use the provider's recovery method |
+
+---
+
+## Alternative: Rescue mode from installation ISO
+
+Use this if the GRUB menu cannot be edited.
+
+1. Boot from the RHEL installation ISO.
+2. Choose **Troubleshooting**, then **Rescue a Red Hat Enterprise Linux system**.
+3. Choose **1) Continue** to mount the system under `/mnt/sysroot`.
+4. Run:
+   ```bash
+   chroot /mnt/sysroot
+   passwd root
+   touch /.autorelabel
+   exit
+   exit
+   ```
+5. Remove the ISO and reboot.
+
+---
+
+## Quick reference
+
+```bash
+# At GRUB: press e, add "rd.break" at the end of the linux16/linux line, press Ctrl+X
+mount -o remount,rw /sysroot
+chroot /sysroot
+passwd root
+touch /.autorelabel
+exit
+exit
+```
+
+## Notes
+
+- RHEL 7.9 reached the end of maintenance support in June 2024. Plan an upgrade, or use Extended Life-cycle Support.
+- Use a strong root password and store it in a password manager.
+- Take a snapshot before changing production systems.

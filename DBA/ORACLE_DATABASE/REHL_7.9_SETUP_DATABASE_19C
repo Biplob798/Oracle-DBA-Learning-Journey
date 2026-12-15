@@ -2,10 +2,10 @@
 2. now create directory to store linux.iso file
 3.
 
-a) 
+a
 
 mkdir /localdvd
-b) 
+b
 
 vi /etc/yum.repos.d/local.repo
 [local]
