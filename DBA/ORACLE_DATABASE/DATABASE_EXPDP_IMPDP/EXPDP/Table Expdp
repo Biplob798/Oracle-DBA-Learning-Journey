@@ -1,0 +1,14 @@
+Step 1: Create a directory
+
+D:\Data Pump\Table Export
+
+CREATE DIRECTORY exp_table AS 'D:\Data Pump\Table Export';
+GRANT READ, WRITE ON DIRECTORY exp_table TO hr;
+
+
+
+-- Single or Multiple Tables
+expdp hr/hr@ORCL DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_exp.log TABLES=employees,departments
+
+-- Tables from different schemas
+expdp hr/hr@ORCL DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_exp.log TABLES=hr.employees,scott.emp

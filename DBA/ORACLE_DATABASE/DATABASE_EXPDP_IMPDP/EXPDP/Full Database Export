@@ -1,0 +1,23 @@
+Step 1: Create a directory
+
+D:\Data Pump\full export
+
+
+-- As SYS (or privileged user)
+CREATE DIRECTORY orcl_full AS 'D:\Data Pump\full export';
+GRANT READ, WRITE ON DIRECTORY orcl_full TO hr;
+GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;
+
+
+
+expdp hr/hr@ORCL DIRECTORY=orcl_full DUMPFILE=orclfull.dmp LOGFILE=full_exp.log FULL=YES
+
+
+
+
+All three methods follow the same basic pattern:
+1. Create OS folder
+2. Create Directory Object
+3. Grant READ, WRITE on the directory
+4. Grant DATAPUMP_EXP_FULL_DATABASE role (needed for Full & Schema when exporting others’ schemas)
+5. Run expdp from the command prompt

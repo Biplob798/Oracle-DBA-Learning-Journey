@@ -1,0 +1,17 @@
+Step 1: Create a directory
+
+D:\Data Pump\Schema Export
+
+
+
+-- As SYS (or privileged user)
+CREATE DIRECTORY exp_schema AS 'D:\Data Pump\Schema Export';
+GRANT READ, WRITE ON DIRECTORY exp_schema TO hr;
+GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;
+
+
+-- Single schema
+expdp hr/hr@ORCL DIRECTORY=exp_schema DUMPFILE=exp_schm_scott.dmp LOGFILE=scott_lg.log SCHEMAS=scott
+
+-- Multiple schemas
+expdp hr/hr@ORCL DIRECTORY=exp_schema DUMPFILE=exp_schm_hr_oe.dmp LOGFILE=hr_oe_lg.log SCHEMAS=hr,oe

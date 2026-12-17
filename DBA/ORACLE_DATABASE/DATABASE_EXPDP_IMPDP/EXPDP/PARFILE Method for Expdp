@@ -1,0 +1,111 @@
+What is PARFILE?
+
+A Parameter File (.par) is a text file where you write all the expdp parameters.
+
+Instead of writing a long command, you just call the PARFILE.
+
+
+Step 1: Create a directory
+
+D:\Data Pump\Parfile Export
+
+
+Step 2: Create Directory Object and Grant Privileges
+
+CREATE DIRECTORY exp_parfile AS 'D:\Data Pump\Parfile Export';
+GRANT READ, WRITE ON DIRECTORY exp_parfile TO hr;
+GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;   -- Required for Full / Schema / TTS
+
+
+
+Step 3: Create the Parameter File (.par)
+
+Create a text file (example: exp_full.par) and write the parameters inside it.
+
+
+Example 1: Full Database Export PARFILE
+
+File name: full_export.par
+
+DIRECTORY=exp_parfile
+DUMPFILE=full_db_%U.dmp
+LOGFILE=full_db_exp.log
+FULL=YES
+PARALLEL=4
+COMPRESSION=ALL
+EXCLUDE=STATISTICS
+
+
+Example 2: Schema Export PARFILE
+File name: schema_export.par
+
+
+DIRECTORY=exp_parfile
+DUMPFILE=schema_hr_%U.dmp
+LOGFILE=schema_hr_exp.log
+SCHEMAS=HR,SCOTT
+PARALLEL=4
+COMPRESSION=ALL
+EXCLUDE=STATISTICS
+
+
+Example 3: Table Export PARFILE
+
+File name: table_export.par
+
+
+DIRECTORY=exp_parfile
+DUMPFILE=table_exp.dmp
+LOGFILE=table_exp.log
+TABLES=HR.EMPLOYEES,HR.DEPARTMENTS
+PARALLEL=2
+COMPRESSION=ALL
+EXCLUDE=STATISTICS
+
+
+Example 4: Tablespace Export PARFILE
+
+File name: tablespace_export.par
+
+
+DIRECTORY=exp_parfile
+DUMPFILE=tbs_export.dmp
+LOGFILE=tbs_export.log
+TABLESPACES=USERS,EXAMPLE
+PARALLEL=2
+COMPRESSION=ALL
+
+
+Example 5: Transportable Tablespace PARFILE
+
+
+File name: tts_export.par
+
+
+DIRECTORY=exp_parfile
+DUMPFILE=tts_export.dmp
+LOGFILE=tts_export.log
+TRANSPORT_TABLESPACES=USERS,EXAMPLE
+TRANSPORT_FULL_CHECK=Y
+
+
+Step 4: Run expdp using PARFILE
+
+expdp hr/hr@ORCL PARFILE=D:\Data Pump\Parfile Export\full_export.par
+
+expdp hr/hr@ORCL PARFILE=D:\Data Pump\Parfile Export\schema_export.par
+
+expdp hr/hr@ORCL PARFILE=D:\Data Pump\Parfile Export\table_export.par
+
+expdp hr/hr@ORCL PARFILE=D:\Data Pump\Parfile Export\tablespace_export.par
+
+expdp hr/hr@ORCL PARFILE=D:\Data Pump\Parfile Export\tts_export.par
+
+
+
+Advantages of PARFILE Method
+
+Command becomes very short and clean
+Easy to reuse and schedule
+No risk of typing long commands wrong
+Best practice in Production

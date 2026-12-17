@@ -1,0 +1,16 @@
+Metadata + Actual Data (rows)
+
+Step 1: Create a directory
+
+D:\Data Pump\Tablespace Export
+
+
+
+-- Check available tablespaces
+SELECT name FROM v$tablespace;
+
+-- As SYS (or privileged user)
+CREATE DIRECTORY exp_tblsp AS 'D:\Data Pump\Tablespace Export';
+GRANT READ, WRITE ON DIRECTORY exp_tblsp TO hr;
+
+expdp hr/hr@ORCL DIRECTORY=exp_tblsp DUMPFILE=tablespace.dmp LOGFILE=tblsp_log.log TABLESPACES=USERS,EXAMPLE

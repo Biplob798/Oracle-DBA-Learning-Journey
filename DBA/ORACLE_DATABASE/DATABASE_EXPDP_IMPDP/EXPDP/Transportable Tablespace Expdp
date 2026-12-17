@@ -1,0 +1,21 @@
+Only Metadata (no data rows)
+
+Step 1: Create a directory
+
+D:\Data Pump\TTS Export
+
+
+Step 2: Create Directory Object and Grant Privileges
+
+CREATE DIRECTORY exp_tts AS 'D:\Data Pump\TTS Export';
+GRANT READ, WRITE ON DIRECTORY exp_tts TO hr;
+GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;
+
+Step 3: Make Tablespaces Read Only
+
+ALTER TABLESPACE USERS READ ONLY;
+ALTER TABLESPACE EXAMPLE READ ONLY;
+
+
+expdp hr/hr@ORCL DIRECTORY=exp_tts DUMPFILE=tts_export.dmp LOGFILE=tts_exp.log TRANSPORT_TABLESPACES=USERS,EXAMPLE TRANSPORT_FULL_CHECK=Y
+
