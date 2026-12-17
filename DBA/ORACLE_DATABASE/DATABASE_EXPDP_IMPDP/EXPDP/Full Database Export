@@ -1,18 +1,34 @@
+-- https://oracle-base.com/articles/10g/oracle-data-pump-10g
+
+
 Step 1: Create a directory
 
 D:\Data Pump\full export
+mkdir Data_Pump 
+cd Data_Pump
+mkdir full_export
+cd full_export
 
 
 -- As SYS (or privileged user)
+sqlplus / as sysdba
+
 CREATE DIRECTORY orcl_full AS 'D:\Data Pump\full export';
+or
+CREATE DIRECTORY orcl_full AS '/home/oracle/Data_Pump/full_export';
 GRANT READ, WRITE ON DIRECTORY orcl_full TO hr;
 GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;
 
 
 
-expdp hr/hr@ORCL DIRECTORY=orcl_full DUMPFILE=orclfull.dmp LOGFILE=full_exp.log FULL=YES
+expdp hr/hr@dblcluster DIRECTORY=orcl_full DUMPFILE=orclfull.dmp LOGFILE=full_exp.log FULL=YES
 
 
+
+
+expdp system/password@db10g full=Y directory=TEST_DIR dumpfile=DB10G.dmp logfile=expdpDB10G.log
+
+impdp system/password@db10g full=Y directory=TEST_DIR dumpfile=DB10G.dmp logfile=impdpDB10G.log
 
 
 All three methods follow the same basic pattern:

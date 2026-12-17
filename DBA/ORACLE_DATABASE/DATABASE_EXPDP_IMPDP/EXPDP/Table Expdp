@@ -1,14 +1,32 @@
-Step 1: Create a directory
+=====================================================
+TABLE EXPORT (expdp)
+=====================================================
 
-D:\Data Pump\Table Export
+STEP 1: Create OS folder (on the server)
+    mkdir -p /home/oracle/Data_Pump/Table_Export
 
-CREATE DIRECTORY exp_table AS 'D:\Data Pump\Table Export';
-GRANT READ, WRITE ON DIRECTORY exp_table TO hr;
+STEP 2: Create directory object (as SYS)
+    sqlplus / as sysdba
+    CREATE OR REPLACE DIRECTORY exp_table AS '/home/oracle/Data_Pump/Table_Export';
 
+STEP 3: Grant access
+    GRANT READ, WRITE ON DIRECTORY exp_table TO hr;
+    GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;   -- only for other users' tables
 
+STEP 4: Run export (OS prompt, one line)
 
--- Single or Multiple Tables
-expdp hr/hr@ORCL DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_exp.log TABLES=employees,departments
+    -- Own tables (single or multiple)
+    expdp hr/hr@dblcluster DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_exp.log TABLES=employees,departments
 
--- Tables from different schemas
-expdp hr/hr@ORCL DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_exp.log TABLES=hr.employees,scott.emp
+    -- Tables from different schemas
+    expdp hr/hr@dblcluster DIRECTORY=exp_table DUMPFILE=table_exp2.dmp LOGFILE=table_exp2.log TABLES=hr.employees,scmdb.<table_name>
+
+STEP 5: Check
+    ls -l /home/oracle/Data_Pump/Table_Export/
+    tail -20 /home/oracle/Data_Pump/Table_Export/table_exp.log
+    (Success: Job "HR"."SYS_EXPORT_TABLE_01" successfully completed)
+
+NOTES
+- Use a new dump/log name each time.
+- If the dump file exists, add REUSE_DUMPFILES=YES.
+- If @dblcluster fails (ORA-12154), set ORACLE_SID and remove @dblcluster.

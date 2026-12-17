@@ -1,0 +1,47 @@
+=====================================================
+TABLESPACE IMPORT (impdp) INTO A NEW USER
+=====================================================
+
+STEP 1: Drop the user if it exists (as SYS)
+    sqlplus / as sysdba
+    DROP USER newuser CASCADE;
+    (ORA-01918 = user does not exist. Ignore it and continue.)
+
+STEP 2: Create the user and grant privileges (as SYS)
+    CREATE USER newuser IDENTIFIED BY newuser123 DEFAULT TABLESPACE users TEMPORARY TABLESPACE temp QUOTA UNLIMITED ON users;
+    GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE, CREATE SEQUENCE, CREATE TRIGGER TO newuser;
+    GRANT DATAPUMP_IMP_FULL_DATABASE TO newuser;
+
+STEP 3: Grant directory access (as SYS)
+    GRANT READ, WRITE ON DIRECTORY exp_tblsp TO newuser;
+
+STEP 4: Make sure USERS tablespace is writable (as SYS)
+    SELECT tablespace_name, status FROM dba_tablespaces;
+    -- if READ ONLY:  ALTER TABLESPACE users READ WRITE;
+    EXIT
+
+STEP 5: Run import (OS prompt, NOT inside SQL*Plus, one line)
+    impdp newuser/newuser123@dblcluster DIRECTORY=exp_tblsp DUMPFILE=tablespace.dmp LOGFILE=tblsp_imp_newuser.log TABLESPACES=USERS REMAP_SCHEMA=SCMDB:newuser
+
+STEP 6: Check
+    sqlplus newuser/newuser123
+    SELECT * FROM tab;
+    SELECT object_name, status FROM user_objects WHERE status = 'INVALID';
+    tail -20 /home/oracle/Data_Pump/Tablespace_Export/tblsp_imp_newuser.log
+
+NOTES
+- Find which owners are in the dump (as SYS):
+    SELECT DISTINCT owner FROM dba_segments WHERE tablespace_name = 'USERS';
+  Add one REMAP_SCHEMA=OWNER:newuser per owner you want. Several owners into
+  one user can clash when table names repeat (e.g. EMPLOYEES, DEPARTMENTS).
+- REMAP_TABLESPACE is not needed: these tables are already in USERS.
+- The dump contains the old NEWUSER tables too (EMPLOYEES, DEPARTMENTS). They
+  can clash with SCMDB's tables of the same name; on a clean newuser one loads
+  and the other is skipped.
+- HR's tables are in SYSAUX, so they are NOT in this dump. For HR tables in
+  newuser use the schema dump:
+    impdp newuser/newuser123@dblcluster DIRECTORY=exp_schema DUMPFILE=exp_schm_scott.dmp LOGFILE=hr_imp_newuser.log SCHEMAS=hr REMAP_SCHEMA=hr:newuser REMAP_TABLESPACE=SYSAUX:USERS
+  (grant READ, WRITE ON DIRECTORY exp_schema TO newuser first)
+- Table already exists: add TABLE_EXISTS_ACTION=REPLACE (or TRUNCATE / APPEND / SKIP).
+- Use a new log name each time (not the export log).
+- If @dblcluster fails (ORA-12154), set ORACLE_SID and remove @dblcluster.

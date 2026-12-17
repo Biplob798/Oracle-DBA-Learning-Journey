@@ -1,17 +1,30 @@
-Step 1: Create a directory
+SCHEMA EXPORT (expdp)
 
-D:\Data Pump\Schema Export
+STEP 1: Create OS folder (on the server)
+    mkdir -p /home/oracle/Data_Pump/Schema_Export
 
+STEP 2: Create directory object (as SYS)
+    sqlplus / as sysdba
+    CREATE OR REPLACE DIRECTORY exp_schema AS '/home/oracle/Data_Pump/Schema_Export';
 
+STEP 3: Grant access
+    GRANT READ, WRITE ON DIRECTORY exp_schema TO hr;
+    GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;   -- only for other users' schemas
 
--- As SYS (or privileged user)
-CREATE DIRECTORY exp_schema AS 'D:\Data Pump\Schema Export';
-GRANT READ, WRITE ON DIRECTORY exp_schema TO hr;
-GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;
+STEP 4: Run export (OS prompt, not SQL*Plus)
 
+    -- Single schema
+    expdp hr/hr@dblcluster DIRECTORY=exp_schema DUMPFILE=exp_schm_hr.dmp LOGFILE=exp_schm_hr.log SCHEMAS=hr
 
--- Single schema
-expdp hr/hr@ORCL DIRECTORY=exp_schema DUMPFILE=exp_schm_scott.dmp LOGFILE=scott_lg.log SCHEMAS=scott
+    -- Multiple schemas (each schema must exist)
+    expdp hr/hr@dblcluster DIRECTORY=exp_schema DUMPFILE=exp_schm_hr_scmdb.dmp LOGFILE=exp_schm_hr_scmdb.log SCHEMAS=hr,scmdb
 
--- Multiple schemas
-expdp hr/hr@ORCL DIRECTORY=exp_schema DUMPFILE=exp_schm_hr_oe.dmp LOGFILE=hr_oe_lg.log SCHEMAS=hr,oe
+STEP 5: Check
+    ls -l /home/oracle/Data_Pump/Schema_Export/
+    tail -20 /home/oracle/Data_Pump/Schema_Export/exp_schm_hr.log
+    (Success: Job "HR"."SYS_EXPORT_SCHEMA_01" successfully completed)
+
+NOTES
+- Use a new dump/log name each time.
+- If @dblcluster fails (ORA-12154), set ORACLE_SID and remove @dblcluster.
+- If the dump file already exists, add REUSE_DUMPFILES=YES.

@@ -1,0 +1,56 @@
+=====================================================
+TABLE IMPORT (impdp) INTO A NEW USER
+=====================================================
+
+STEP 1: Drop the user if it exists (as SYS)
+    sqlplus / as sysdba
+
+    DROP USER newuser CASCADE;
+    (ORA-01918 = user does not exist. Ignore it and continue.)
+
+STEP 2: Create the user and grant privileges (as SYS)
+
+    CREATE USER newuser IDENTIFIED BY newuser123 DEFAULT TABLESPACE users TEMPORARY TABLESPACE temp QUOTA UNLIMITED ON users;
+
+    GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE, CREATE SEQUENCE, CREATE TRIGGER TO newuser;
+
+    GRANT DATAPUMP_IMP_FULL_DATABASE TO newuser;
+
+STEP 3: Grant directory access (as SYS)
+
+    GRANT READ, WRITE ON DIRECTORY exp_table TO newuser;
+
+STEP 4: Make sure USERS tablespace is writable (as SYS)
+
+    SELECT tablespace_name, status FROM dba_tablespaces;
+    -- if READ ONLY:  ALTER TABLESPACE users READ WRITE;
+
+    EXIT
+
+STEP 5: Run import (OS prompt, NOT inside SQL*Plus, one line)
+
+    -- Into the new user
+    impdp newuser/newuser123@dblcluster DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_imp_newuser.log TABLES=hr.employees,hr.departments REMAP_SCHEMA=hr:newuser REMAP_TABLESPACE=SYSAUX:USERS
+
+    -- Or back into the same schema (HR), no new user needed
+    impdp hr/hr@dblcluster DIRECTORY=exp_table DUMPFILE=table_exp.dmp LOGFILE=table_imp.log TABLES=employees,departments
+
+STEP 6: Check
+
+    sqlplus newuser/newuser123
+    SELECT * FROM tab;
+    SELECT COUNT(*) FROM employees;      -- expect 109
+    SELECT COUNT(*) FROM departments;    -- expect 27
+
+    tail -20 /home/oracle/Data_Pump/Table_Export/table_imp_newuser.log
+
+NOTES
+- REMAP_TABLESPACE=SYSAUX:USERS is required. The HR tables were created in
+  SYSAUX and newuser has no quota there (ORA-01950).
+- Step 1 gives ORA-01918 if the user does not exist. Ignore it and continue.
+- Table already exists: add TABLE_EXISTS_ACTION=REPLACE (or TRUNCATE / APPEND / SKIP).
+- Use a new log name each time (not the export log).
+- Dump file name must match the one created by expdp.
+- If @dblcluster fails (ORA-12154), set ORACLE_SID and remove @dblcluster.
+- Foreign key errors (EMP_JOB_FK, DEPT_LOC_FK) are normal when JOBS and LOCATIONS
+  are not imported.

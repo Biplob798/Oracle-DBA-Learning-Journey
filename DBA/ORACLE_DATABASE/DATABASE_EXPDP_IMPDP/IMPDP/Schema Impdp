@@ -1,0 +1,45 @@
+impdp impuser/imp123@dblcluster DIRECTORY=exp_schema DUMPFILE=exp_schm_scott.dmp LOGFILE=hr_to_impuser.log SCHEMAS=hr REMAP_SCHEMA=hr:impuser TABLE_EXISTS_ACTION=APPEND
+
+
+
+
+SCHEMA IMPORT (impdp) INTO A NEW USER
+
+STEP 1: Create the new user (as SYS)
+    sqlplus / as sysdba
+
+    CREATE USER newuser IDENTIFIED BY newuser123
+      DEFAULT TABLESPACE users TEMPORARY TABLESPACE temp
+      QUOTA UNLIMITED ON users;
+
+STEP 2: Grant privileges
+    GRANT CONNECT, RESOURCE TO newuser;
+    GRANT CREATE SESSION, CREATE TABLE, CREATE VIEW, CREATE PROCEDURE,
+          CREATE SEQUENCE, CREATE TRIGGER, CREATE SYNONYM TO newuser;
+    GRANT DATAPUMP_IMP_FULL_DATABASE TO newuser;
+    GRANT READ, WRITE ON DIRECTORY exp_schema TO newuser;
+
+STEP 3: Make sure USERS tablespace is writable
+    SELECT tablespace_name, status FROM dba_tablespaces;
+    -- if READ ONLY:  ALTER TABLESPACE users READ WRITE;
+
+STEP 4: Run import (OS prompt, not SQL*Plus, one line)
+
+    impdp newuser/newuser123@dblcluster DIRECTORY=exp_schema DUMPFILE=exp_schm_hr.dmp LOGFILE=imp_hr_newuser.log SCHEMAS=hr REMAP_SCHEMA=hr:newuser
+
+
+STEP 5: Connect sysuser 
+
+sqlplus / as sysdba
+
+STEP 6: Check
+    conn newuser/newuser123
+    SELECT * FROM tab;
+    tail -20 /home/oracle/Data_Pump/Schema_Export/imp_hr_newuser.log
+
+NOTES
+- REMAP_SCHEMA=hr:newuser puts the HR objects inside newuser.
+- Use a new log name each time (not the export log).
+- If @dblcluster fails, set ORACLE_SID and remove @dblcluster.
+- Existing tables are skipped; add TABLE_EXISTS_ACTION=REPLACE to overwrite.
+- Dump file name must match the one created by expdp (exp_schm_hr.dmp).

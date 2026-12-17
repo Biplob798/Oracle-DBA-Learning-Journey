@@ -1,16 +1,47 @@
-Metadata + Actual Data (rows)
+=====================================================
+TABLESPACE EXPORT (expdp)
+=====================================================
 
-Step 1: Create a directory
+STEP 1: Create OS folder (on the server)
+    mkdir -p /home/oracle/Data_Pump/Tablespace_Export
 
-D:\Data Pump\Tablespace Export
+STEP 2: Check available tablespaces and what is in them (as SYS)
+    sqlplus / as sysdba
 
+    SELECT tablespace_name, status, contents FROM dba_tablespaces;
+    SELECT DISTINCT owner FROM dba_segments WHERE tablespace_name = 'USERS';
 
+STEP 3: Create directory object (as SYS)
 
--- Check available tablespaces
-SELECT name FROM v$tablespace;
+    CREATE OR REPLACE DIRECTORY exp_tblsp AS '/home/oracle/Data_Pump/Tablespace_Export';
 
--- As SYS (or privileged user)
-CREATE DIRECTORY exp_tblsp AS 'D:\Data Pump\Tablespace Export';
-GRANT READ, WRITE ON DIRECTORY exp_tblsp TO hr;
+STEP 4: Grant access (as SYS)
 
-expdp hr/hr@ORCL DIRECTORY=exp_tblsp DUMPFILE=tablespace.dmp LOGFILE=tblsp_log.log TABLESPACES=USERS,EXAMPLE
+    GRANT READ, WRITE ON DIRECTORY exp_tblsp TO hr;
+
+    GRANT DATAPUMP_EXP_FULL_DATABASE TO hr;
+    (required: tablespace mode exports tables of all owners)
+
+    EXIT
+
+STEP 5: Run export (OS prompt, NOT inside SQL*Plus, one line)
+
+    expdp hr/hr@dblcluster DIRECTORY=exp_tblsp DUMPFILE=tablespace.dmp LOGFILE=tblsp_log.log TABLESPACES=USERS
+
+STEP 6: Check
+
+    ls -l /home/oracle/Data_Pump/Tablespace_Export/
+    tail -20 /home/oracle/Data_Pump/Tablespace_Export/tblsp_log.log
+    (Success: Job "HR"."SYS_EXPORT_TABLESPACE_01" successfully completed)
+
+NOTES
+- Do NOT include TEMP. It is a temporary tablespace and holds no tables,
+  so TABLESPACES=USERS,TEMP gives an error. Use permanent tablespaces only
+  (USERS, SYSAUX data tablespaces, your app tablespaces).
+- Several tablespaces: TABLESPACES=USERS,DATA_TS
+- Tablespace mode exports all tables stored in it (every owner) plus their
+  indexes, constraints and triggers.
+- Metadata + data is the default (CONTENT=ALL). Structure only: add CONTENT=METADATA_ONLY
+- Use a new dump/log name each time. If the dump exists, add REUSE_DUMPFILES=YES.
+- HR default tablespace must be READ WRITE (else ORA-01647).
+- If @dblcluster fails (ORA-12154), set ORACLE_SID and remove @dblcluster.
