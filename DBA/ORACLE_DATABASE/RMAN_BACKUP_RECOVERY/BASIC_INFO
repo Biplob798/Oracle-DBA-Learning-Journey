@@ -1,0 +1,30 @@
+Find information about your database
+
+spfile/pfile        $ORACLE_HOME/dbs
+Password File       $ORACLE_HOME/dbs
+Control File        v$controlfile
+Data File           v$datafile
+Tablespaces         v$tablespace
+Redo Log            v$logfile
+Archived Log File   v$archived_log
+
+ARCHIVELOG vs NOARCHIVELOG
+
+NOARCHIVELOG
+- Backups only in MOUNT Mode
+- No Point-In Time Recovery
+- Only COLD Backup possible
+
+ARCHIVELOG
+- Backups when Database is open
+- Point-In Time Recovery is possible
+- All backup Types possible
+
+Find database log mode
+
+sqlplus / as sysdba
+
+archive log list;
+        or
+SELECT log_mode FROM v$database;
+

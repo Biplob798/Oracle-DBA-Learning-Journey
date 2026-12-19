@@ -1,0 +1,13 @@
+RMAN stands for Recovery Manager. It is an Oracle utility for Backup & Restore.
+
+Oracle RMAN allows to perform
+1. Take full database backup
+2. Incremental backups
+3. Tablespace/Datafile level backup
+4. Archivelog Backup
+5. Restore Full Database
+6. Restore particular tablespace
+7. Restore particular datafile
+8. Validate backup
+& many more ....
+
