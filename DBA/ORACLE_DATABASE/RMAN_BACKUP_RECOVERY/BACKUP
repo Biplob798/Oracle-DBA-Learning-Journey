@@ -16,14 +16,14 @@ RMAN> CONNECT target sys/password@target;
 
 
 
-RMAN Configuration
+-- RMAN Configuration
 
 RMAN> SHOW ALL;
 
 CONFIGURE RETENTION POLICY TO REDUNDANCY 1;
 CONFIGURE BACKUP OPTIMIZATION OFF;
 CONFIGURE DEFAULT DEVICE TYPE TO DISK;
-CONFIGURE CONTROLFILE AUTOBACKUP OFF; [we want to on this ]
+CONFIGURE CONTROLFILE AUTOBACKUP OFF; [we want to on this ]--
 CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '%F';
 CONFIGURE DEVICE TYPE DISK PARALLELISM 1 BACKUP TYPE TO BACKUPSET;
 CONFIGURE DATAFILE BACKUP COPIES FOR DEVICE TYPE DISK TO 1;
@@ -50,4 +50,175 @@ new RMAN configuration parameters are successfully stored
 RMAN> SHOW ALL;
 
 CONFIGURE CONTROLFILE AUTOBACKUP ON;
+
+
+
+-- RMAN Backup Commands
+
+BACKUP DATABASE PLUS ARCHIVELOG;
+
+Or
+
+BACKUP DATABASE;
+BACKUP ARCHIVELOG ALL;
+
+BACKUP TABLESPACE SYSTEM, USERS;
+
+BACKUP DATAFILE 1, 3;
+
+BACKUP ARCHIVELOG ALL;
+BACKUP ARCHIVELOG ALL DELETE INPUT;
+BACKUP ARCHIVELOG ALL NOT BACKED UP 2 TIMES;
+BACKUP ARCHIVELOG FROM  TIME 'sysdate - 2';
+
+BACKUP INCREMENTAL LEVEL 0 DATABASE;
+BACKUP INCREMENTAL LEVEL 1 DATABASE;
+BACKUP INCREMENTAL LEVEL 1 CUMULATIVE DATABASE;
+
+BACKUP INCREMENTAL LEVEL [0|1] TABLESPACE SYSTEM;
+BACKUP INCREMENTAL LEVEL [0|1] TABLESPACE SYSTEM, USERS;
+
+BACKUP INCREMENTAL LEVEL [0|1] DATAFILE 1;
+BACKUP INCREMENTAL LEVEL [0|1] DATAFILE 1, 3;
+
+RMAN LIST Commands
+
+LIST BACKUP; -- All backups
+LIST BACKUP SUMMARY; -- All backups summary
+LIST BACKUP OF DATABASE; -- Only Database backups
+LIST BACKUP OF DATABASE SUMMARY; -- Only Database backups summary
+
+LIST ARCHIVELOG ALL; -- List of archivelogs
+
+LIST BACKUP OF ARCHIVELOG ALL; -- Archivelogs backups
+LIST BACKUP OF ARCHIVELOG ALL SUMMARY; -- Archivelogs backups summary
+
+
+-- Query v$rman_backup_job_details
+
+SELECT
+    input_type,
+    status,
+    to_char(start_time, 'dd-mm-yyyy hh24:mi:ss') AS backup_start_time,
+    to_char(end_time  , 'dd-mm-yyyy hh24:mi:ss') AS backup_end_time,
+    elapsed_seconds / 3600 hours
+FROM
+    v$rman_backup_job_details
+ORDER BY
+    session_key;
+
+V$RMAN_BACKUP_JOB_DETAILS displays details about backup jobs.
+
+
+-- Query v$backup_files
+
+SELECT
+    bs_key, -- Primary key of the backup set
+    pkey, -- Primary key for the backup
+    fname,
+    backup_type,
+    file_type,
+    bs_type,
+    bs_completion_time,
+    bytes / 1024 / 1024,
+    bs_bytes / 1024 / 1024
+FROM
+    v$backup_files
+ORDER BY
+    bs_key,
+    pkey;
+
+V$BACKUP_FILES displays information about all RMAN backups (both image copies and backup sets) and archived logs.
+-- in RMAN TERMINAL
+
+list backup;
+list all;
+
+
+
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/dbe/backup/oracle/ora19d/ora19d_%F';
+CONFIGURE DEVICE TYPE DISK PARALLELISM 1 BACKUP TYPE TO COMPRESSED BACKUPSET;
+CONFIGURE CHANNEL DEVICE TYPE DISK FORMAT '/dbe/backup/oracle/ora19d/ora19d_b-%I_%T_s%s_p%p_t%t';
+CONFIGURE SNAPSHOT CONTROLFILE NAME TO '/dbe/backup/oracle/ora19d/snapcf_ora19d.f';
+
+-- %F - c-IIIIIIIIII-YYYYMMDD-QQ.
+--    - Combines the DBID, day, month, year, and sequence into a unique and repeatable generated name.
+-- %I - DBID
+-- %T - YYYYMMDD
+-- %s - Backup set number
+-- %p - Piece number within the backup set
+-- %t - Backup set timestamp
+
+-- Note - You can use combination of %s and %t to form a UNIQUE name for the Backup set.
+
+--------------------
+. oraenv
+rman target /
+
+
+BACKUP DATABASE PLUS ARCHIVELOG;
+-- for remove previous backup if needed 
+DELETE NOPROMPT BACKUP TAG 'TAG20261220T065813';
+
+or
+BACKUP DATABASE;
+BACKUP ARCHIVELOG ALL;
+
+LIST BACKUP;
+
+--------------------
+mkdir -p /dbe/backup/ora19d
+
+rman target /
+
+RUN
+
+
+
+--------------------
+mkdir -p /dbe/backup/ora19d
+
+rman target /
+
+RUN
+{
+ALLOCATE CHANNEL disk1 DEVICE TYPE DISK FORMAT '/dbe/backup/ora19d/%U';
+BACKUP DATABASE;
+}
+
+-- for remove previous backup if needed 
+
+DELETE BACKUP TAG 'TAG20261220T055905';
+
+--------------------
+BACKUP INCREMENTAL LEVEL 0 DATABASE;
+-- for remove previous backup if needed 
+DELETE BACKUP TAG 'TAG20261220T060724';
+
+BACKUP INCREMENTAL LEVEL 1 DATABASE;
+-- for remove previous backup if needed 
+DELETE BACKUP TAG 'TAG20261220T065314';
+
+BACKUP INCREMENTAL LEVEL 1 CUMULATIVE DATABASE;
+--------------------
+LIST BACKUP; -- All backups
+LIST BACKUP SUMMARY; -- All backups summary
+LIST BACKUP OF DATABASE; -- Only Database backups (does not include archivelog backups and control file autobackups)
+LIST BACKUP OF DATABASE SUMMARY; -- Only Database backups summary
+
+
+SELECT * FROM v$backup_archivelog_details;
+
+-- Peform backup before starting the excersise
+
+BACKUP DATABASE PLUS ARCHIVELOG;
+
+    --########################--
+    | LAB 1 - Restore spfile |
+    --########################--
+
+-- Scenario 1 - When Backup exists
+cd $ORACLE_HOME/dbs
+
+ls -lrt *ora19d*
 

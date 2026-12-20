@@ -1,0 +1,24 @@
+SELECT username, account_status, lock_date, expiry_date, created
+FROM dba_users
+ORDER BY created;
+
+
+
+-- 1. DBA hisebe connect korun
+sqlplus / as sysdba
+-- ba
+sqlplus system/your_password@your_service
+
+-- 2. User ta lock ache kina check korun
+SELECT username, account_status, lock_date, expiry_date
+FROM dba_users
+WHERE username = 'AI';
+
+-- 3. Unlock korun
+ALTER USER hr ACCOUNT UNLOCK;
+
+-- 4. Jodi password expire hoye thake (status: EXPIRED ba EXPIRED & LOCKED)
+ALTER USER NZERP IDENTIFIED BY NZERP ACCOUNT UNLOCK;
+
+
+ALTER SESSION SET CONTAINER = cluster;

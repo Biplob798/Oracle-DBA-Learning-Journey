@@ -1,0 +1,32 @@
+Find information about your database
+
+spfile/pfile        $ORACLE_HOME/dbs
+Password File       $ORACLE_HOME/dbs
+Control File        v$controlfile
+Data File           v$datafile
+Tablespaces         v$tablespace
+Redo Log            v$logfile
+Archived Log File   v$archived_log
+
+
+
+-- spfile/pfile (OS shell)
+ls -l $ORACLE_HOME/dbs/spfile*.ora $ORACLE_HOME/dbs/init*.ora
+
+-- Password file (OS shell)
+ls -l $ORACLE_HOME/dbs/orapw*
+
+-- Control file
+SELECT name FROM v$controlfile;
+
+-- Data file
+SELECT file#, name, bytes/1024/1024 AS mb FROM v$datafile;
+
+-- Tablespaces
+SELECT ts#, name FROM v$tablespace;
+
+-- Redo log
+SELECT group#, member FROM v$logfile;
+
+-- Archived log file
+SELECT name, sequence#, first_time FROM v$archived_log;

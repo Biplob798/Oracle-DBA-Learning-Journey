@@ -1,4 +1,4 @@
-Convert database to ARCHIVELOG
+-- Convert database to ARCHIVELOG 
 
 mkdir -p /dbe/backup/arch/ora19d
 
@@ -7,8 +7,8 @@ ora19d
 
 sqlplus / as sysdba
 
-ALTER SYSTEM SET LOG_ARCHIVE_DEST_1='location=/dbe/backup/arch/dblcluster/' SCOPE=BOTH;
-ALTER SYSTEM SET LOG_ARCHIVE_FORMAT='dblcluster_a-s%S_t%t_r%r.arc' SCOPE=spfile;
+ALTER SYSTEM SET LOG_ARCHIVE_DEST_1='location=/dbe/backup/arch/ora19d/' SCOPE=BOTH;
+ALTER SYSTEM SET LOG_ARCHIVE_FORMAT='ora19d-s%S_t%t_r%r.arc' SCOPE=spfile;
 
 -- %S           Zero-filled sequence number
 -- %t           Timestamp
@@ -28,85 +28,7 @@ SELECT open_mode FROM  v$database;
 EXIT;
 
 
-ARCHIVELOG can only be configured in MOUNT Mode.
-
-RMAN Backup Commands
-
-BACKUP DATABASE PLUS ARCHIVELOG;
-
-Or
-
-BACKUP DATABASE;
-BACKUP ARCHIVELOG ALL;
-
-BACKUP TABLESPACE SYSTEM, USERS;
-
-BACKUP DATAFILE 1, 3;
-
-BACKUP ARCHIVELOG ALL;
-BACKUP ARCHIVELOG ALL DELETE INPUT;
-BACKUP ARCHIVELOG ALL NOT BACKED UP 2 TIMES;
-BACKUP ARCHIVELOG FROM  TIME 'sysdate - 2';
-
-BACKUP INCREMENTAL LEVEL 0 DATABASE;
-BACKUP INCREMENTAL LEVEL 1 DATABASE;
-BACKUP INCREMENTAL LEVEL 1 CUMULATIVE DATABASE;
-
-BACKUP INCREMENTAL LEVEL [0|1] TABLESPACE SYSTEM;
-BACKUP INCREMENTAL LEVEL [0|1] TABLESPACE SYSTEM, USERS;
-
-BACKUP INCREMENTAL LEVEL [0|1] DATAFILE 1;
-BACKUP INCREMENTAL LEVEL [0|1] DATAFILE 1, 3;
-
-RMAN LIST Commands
-
-LIST BACKUP; -- All backups
-LIST BACKUP SUMMARY; -- All backups summary
-LIST BACKUP OF DATABASE; -- Only Database backups
-LIST BACKUP OF DATABASE SUMMARY; -- Only Database backups summary
-
-LIST ARCHIVELOG ALL; -- List of archivelogs
-
-LIST BACKUP OF ARCHIVELOG ALL; -- Archivelogs backups
-LIST BACKUP OF ARCHIVELOG ALL SUMMARY; -- Archivelogs backups summary
-
-
-Query v$rman_backup_job_details
-
-SELECT
-    input_type,
-    status,
-    to_char(start_time, 'dd-mm-yyyy hh24:mi:ss') AS backup_start_time,
-    to_char(end_time  , 'dd-mm-yyyy hh24:mi:ss') AS backup_end_time,
-    elapsed_seconds / 3600 hours
-FROM
-    v$rman_backup_job_details
-ORDER BY
-    session_key;
-
-V$RMAN_BACKUP_JOB_DETAILS displays details about backup jobs.
-
-
-Query v$backup_files
-
-SELECT
-    bs_key, -- Primary key of the backup set
-    pkey, -- Primary key for the backup
-    fname,
-    backup_type,
-    file_type,
-    bs_type,
-    bs_completion_time,
-    bytes / 1024 / 1024,
-    bs_bytes / 1024 / 1024
-FROM
-    v$backup_files
-ORDER BY
-    bs_key,
-    pkey;
-
-V$BACKUP_FILES displays information about all RMAN backups (both image copies and backup sets) and archived logs.
-
+-- ARCHIVELOG can only be configured in MOUNT Mode.
 
 
 
