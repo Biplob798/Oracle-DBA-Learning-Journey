@@ -1,0 +1,116 @@
+Parameter file
+
+Parameter file
+spfileSID.ora < Read first if available
+initSID.ora < Read if spfile is not available
+
+For example if your Oracle SID is DB, it will be
+spfileDB.ora
+initDB.ora
+
+Parameter file can be found in $ORACLE_HOME/dbs
+
+What is spfile/pfile
+
+spfile/pfile is called as initialization parameter file.
+
+Oracle Instance reads this file first and puts the database in NOMOUNT mode.
+
+If this file is not present, Oracle Database will not start.
+
+If both spfile and pfile is present, oracle will read spfile.
+If spfile is not present, it will read init file.
+
+Spfile is binary file.
+Init file is plain text file.
+Oracle can only modify spfile.
+
+You should use spfile rather than init file.
+
+What is the Error
+
+When you start the database, you encounter
+
+ORA-01078: failure in processing system parameters
+LRM-00109: could not open parameter file
+'/db1/oracle/V193Database/dbs/initora19d.ora'
+
+Solution – Restore spfile or pfile from backup
+
+If backup does not exist – Recreate pfile from alert log.
+
+If alert log does not exist, recreate pfile from sample init file.
+
+
+
+LABS – init/spfile lost
+
+Scenario              Backup                      Difficulty Level
+init/spfile is lost   Backup is available         Easy to recover
+init/spfile is lost   Backup is not available     Slightly difficult
+                      Alert log is present
+init/spfile is lost   No backup                   Tricky scenario
+                      No alert log
+
+
+
+Restore spfile/pfile (When backup is present)
+
+If you have RMAN backup you can use RMAN to restore
+
+RMAN> RESTORE spfile TO '/path/name' FROM 'spfile_backup';
+
+RMAN> RESTORE spfile FROM 'spfile_backup';
+
+
+
+Restore spfile/pfile (When backup is not present)
+
+If you do not have backup, you can create spfile from alert log.
+
+Alert Log contains all the non-default initialization parameters used by the database instance, which can be used to recreate the SPFILE
+
+SQL > SELECT value FROM v$diag_info WHERE name = 'Diag Trace';
+
+
+
+Restore spfile/pfile
+
+If you do not have backup, and also alert log is not present, you can create it from sample init.ora file provided by Oracle during install and modify it accordingly. Or from any other instance pfile.
+
+. oraenv
+ora19b
+
+sqlplus / as sysdba
+
+CREATE PFILE FROM SPFILE;
+
+cp initora19b.ora initora19d.ora
+
+-- Modify parameters accordingly
+vi initora19d.ora
+
+:%s/ora19b/ora19d/g
+
+
+
+
+-- Scenario 1 - When Backup exists
+cd $ORACLE_HOME/dbs
+
+ls -lrt *ora19d*
+
+rm initora19d.ora
+rm spfileora19d.ora
+ls -lrt *ora19d*
+
+. oraenv
+ora19d
+
+sqlplus / as sysdba
+
+SHUT IMMEDIATE;
+STARTUP;
+EXIT;
+
+

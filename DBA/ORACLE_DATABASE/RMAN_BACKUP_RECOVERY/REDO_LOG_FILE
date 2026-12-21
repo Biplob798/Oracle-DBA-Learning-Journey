@@ -1,0 +1,174 @@
+What Is the Redo Log?
+
+Redo log consists of two or more pre-allocated files that store all changes made to the database as they occur.
+
+Redo Log is the most crucial structure for recovery operations of the Oracle Database.
+
+Redo log files are filled with redo records (redo entry).
+
+Redo entries record data that you can use to reconstruct all changes made to the database, including the undo segments. Therefore, the redo log also protects rollback data.
+
+When you recover the database using redo data, the database reads the change vectors in the redo records and applies the changes to the relevant blocks.
+
+Database requires a minimum of two files to guarantee that
+- One is always available for writing
+- While the other is being archived (if the database is in ARCHIVELOG mode).
+
+
+
+Redo Log File (Member) & Redo Log Group
+
+Redo log file is a member of a redo log group, and each group can have multiple members.
+
+Each member within a group stores a copy of the redo data, providing redundancy and protecting against data loss if one member becomes unavailable.
+
+Redo Log Groups (v$log):
+Redo log groups are logical units, and a database can have multiple groups.
+Database should have minimum 2 redo log groups.
+
+Redo Log Members (v$logfile):
+Redo log files (members) are part of Redo Group that contain the same redo data.
+Each Redo Log group should have minimum one member, two or more are recommended.
+
+
+
+Redo Log File (Member) & Redo Log Group
+
+Redo Log Group 1 -> Redo Log Member 1, Redo Log Member 2
+Redo Log Group 2 -> Redo Log Member 1, Redo Log Member 2
+Redo Log Group 3 -> Redo Log Member 1, Redo Log Member 2
+
+
+
+Log Switches
+
+Log switch is the point at which the database stops writing to one redo log file and begins writing to another.
+
+Log switch occurs when the current redo log file is completely filled and writing must continue to the next redo log file.
+
+You can also force log switches manually.
+
+SQL> ALTER SYSTEM SWITCH LOGFILE;
+
+
+LABS – Redo Log file is lost
+
+Scenario                                                 Backup               Difficulty Level
+1 Redo log Member(file) is lost                          Backup not required  Easy to recover
+Entire Current Redo Log Group is lost                    Backup not required  Slightly difficult
+(Not required for Crash Recovery)
+Entire Current Redo Log Group is lost                    Backup is required   Dangerous Situation
+(Required for Crash Recovery)
+
+
+
+Redo log Member(file) is lost
+
+
+SELECT * FROM v$log     ORDER BY group#;
+
+SELECT * FROM v$logfile ORDER BY group#, member;
+
+
+
+Clear the log file group which has Redo Log Member Missing
+
+SQL> ALTER SYSTEM SWITCH LOGFILE;
+SQL> ALTER SYSTEM CHECKPOINT;
+SQL> ALTER DATABASE CLEAR LOGFILE GROUP 2;
+
+Current Redo log Group is lost
+All members are lost before Archival
+Instance is up and running
+
+Clear the unarchived log file group which has Redo Log Members Missing
+
+SQL> ALTER SYSTEM SWITCH LOGFILE;
+SQL> ALTER SYSTEM CHECKPOINT;
+SQL> ALTER DATABASE CLEAR UNARCHIVED LOGFILE GROUP 2;
+
+Current Redo log Group is lost
+All members are lost before Archival
+Instance is crashed
+
+Current Redo Log Group is required for Crash Recovery
+Perform Point in time Recovery
+
+run
+{
+SET UNTIL TIME "TO_DATE('2025-05-18 04:12:00', 'YYYY-MM-DD HH24:MI:SS')";
+RESTORE DATABASE;
+RECOVER DATABASE ;
+}
+
+
+
+
+
+set linesize 120 pages 100
+
+col log_group_status format a10;
+col member           format a40;
+
+SELECT
+    lg.group#,
+    lg.status   status,
+    lf.member
+FROM
+    v$logfile lf,
+    v$log     lg
+WHERE
+    lg.group# = lf.group#
+ORDER BY
+    lg.group#;
+
+
+
+SELECT
+    lg.group#,
+    lg.status   status,
+    lf.member
+FROM
+    v$logfile lf,
+    v$log     lg
+WHERE
+    lg.group# = lf.group#
+AND lg.status = 'CURRENT';
+
+/home/oracle/insert_ora19b.sh
+
+cd /dbd/oradata/ora19b
+ls -l redo*
+
+
+-- rm one member from current log group
+
+ALTER SYSTEM SWITCH LOGFILE;
+
+rman target /
+
+LIST FAILURE;
+
+ALTER SYSTEM CHECKPOINT;
+
+ALTER DATABASE CLEAR LOGFILE GROUP 2;
+
+LIST FAILURE;
+
+-- Scenario 2: Entire Current Redo Log Group is lost
+-- (Not required for crash RECOVEry) (slightly difficult)
+
+. oraenv
+ora19b
+
+sqlplus / as sysdba
+
+set linesize 120 pages 100
+
+col log_group_status format a10;
+col member           format a40;
+
+
+
+
+

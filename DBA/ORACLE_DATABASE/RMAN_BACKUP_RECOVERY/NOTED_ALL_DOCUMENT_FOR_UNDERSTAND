@@ -1,0 +1,386 @@
+-- ============================================================================
+--  RMAN Backup & Recovery Tutorial & LAB - Complete Notes & Scripts
+--  Based on YouTube video by Database Guy
+--  https://www.youtube.com/watch?v=SMwMoUxSgDk
+--  Duration: ~2 hours 48 minutes
+-- ============================================================================
+--  This file contains study notes + practical RMAN / SQL commands
+--  organized by the video chapters for easy practice in a lab.
+-- ============================================================================
+
+
+-- ============================================================================
+--  1. INTRODUCTION
+-- ============================================================================
+--  This is a long hands-on lab covering multiple recovery scenarios:
+--    - Password File
+--    - Parameter File (PFILE / SPFILE)
+--    - Control File
+--    - Redo Logs (member & group)
+--    - Tablespace / Datafile
+--    - Entire Database
+--
+--  Warning from the instructor: The tutorial is lengthy because it
+--  tries to cover many real-world recovery situations.
+
+
+-- ============================================================================
+--  2. ORACLE DATABASE PHYSICAL FILES
+-- ============================================================================
+--  Critical physical files in an Oracle database:
+--
+--  1. Datafiles          --> Store actual data (tables, indexes...)
+--  2. Control Files      --> Database structure + RMAN backup metadata
+--  3. Online Redo Logs   --> Record all changes (for instance recovery)
+--  4. Archived Redo Logs --> Copies of filled redo logs (media recovery)
+--  5. Parameter Files    --> PFILE (text) / SPFILE (binary)
+--  6. Password File      --> orapw<SID>  (SYSDBA remote authentication)
+--  7. Tempfiles          --> Temporary segments (can be recreated)
+--
+--  Important Notes from the video:
+--  - RMAN does NOT back up the Password File
+--  - RMAN does NOT back up Online Redo Logs (only Archived Redo Logs)
+--  - Control File stores information about RMAN backups
+
+-- Useful queries to locate files:
+
+SELECT name FROM v$datafile;
+SELECT name FROM v$controlfile;
+SELECT member FROM v$logfile;
+SELECT name FROM v$tempfile;
+SELECT name, value FROM v$parameter WHERE name LIKE '%control_files%';
+
+-- Parameter file & Password file location (typical):
+-- $ORACLE_HOME/dbs/spfile<SID>.ora
+-- $ORACLE_HOME/dbs/init<SID>.ora
+-- $ORACLE_HOME/dbs/orapw<SID>
+
+
+-- ============================================================================
+--  3. ARCHIVELOG MODE
+-- ============================================================================
+--  ARCHIVELOG mode is mandatory for most useful recovery scenarios.
+--  When enabled, filled online redo log groups are archived before reuse.
+
+-- Check current mode
+SELECT log_mode FROM v$database;
+ARCHIVE LOG LIST;
+
+-- Enable ARCHIVELOG mode (high-level steps)
+SHUTDOWN IMMEDIATE;
+STARTUP MOUNT;
+ALTER DATABASE ARCHIVELOG;
+ALTER DATABASE OPEN;
+
+-- Verify
+SELECT log_mode FROM v$database;
+ARCHIVE LOG LIST;
+
+-- Fast Recovery Area (FRA) parameters (recommended)
+-- ALTER SYSTEM SET db_recovery_file_dest_size = 20G SCOPE=BOTH;
+-- ALTER SYSTEM SET db_recovery_file_dest = '/u01/app/oracle/fast_recovery_area' SCOPE=BOTH;
+
+
+-- ============================================================================
+--  4. INTRODUCTION TO RMAN
+-- ============================================================================
+--  RMAN = Oracle Recovery Manager
+--  Native tool for backup, restore and recovery.
+--
+--  Capabilities:
+--    - Full database backup
+--    - Incremental backups (Level 0 and Level 1)
+--    - Tablespace / Datafile level backups
+--    - Archive log backups
+--    - Restore & Recover (database / tablespace / datafile / block)
+--    - Controlfile & SPFILE autobackup
+--
+--  Connect to RMAN:
+
+-- OS authentication (recommended in lab)
+-- $ rman target /
+
+-- Password authentication
+-- $ rman target sys@<service_name>
+
+-- With recovery catalog
+-- $ rman target / catalog rman@<catalog_db>
+
+-- Essential configuration (do this once)
+CONFIGURE CONTROLFILE AUTOBACKUP ON;
+CONFIGURE RETENTION POLICY TO RECOVERY WINDOW OF 7 DAYS;
+-- CONFIGURE DEVICE TYPE DISK PARALLELISM 2 BACKUP TYPE TO BACKUPSET;
+SHOW ALL;
+
+
+-- ============================================================================
+--  5. BASIC RMAN BACKUP COMMANDS
+-- ============================================================================
+
+-- Full database + archive logs
+BACKUP DATABASE PLUS ARCHIVELOG;
+
+-- Database only
+BACKUP DATABASE;
+
+-- Archive logs only
+BACKUP ARCHIVELOG ALL;
+
+-- Archive logs and delete input (after successful backup)
+BACKUP ARCHIVELOG ALL DELETE INPUT;
+
+-- Incremental Level 0 (full baseline)
+BACKUP INCREMENTAL LEVEL 0 DATABASE PLUS ARCHIVELOG TAG 'LEVEL_0';
+
+-- Incremental Level 1 (differential by default)
+BACKUP INCREMENTAL LEVEL 1 DATABASE PLUS ARCHIVELOG TAG 'LEVEL_1';
+
+-- Tablespace backup
+BACKUP TABLESPACE users;
+
+-- Specific datafile
+BACKUP DATAFILE 4;
+
+-- Current control file
+BACKUP CURRENT CONTROLFILE;
+
+-- SPFILE
+BACKUP SPFILE;
+
+-- With custom format
+BACKUP DATABASE FORMAT '/u01/backup/RMAN/%d_%T_%U';
+
+-- List backups
+LIST BACKUP;
+LIST BACKUP SUMMARY;
+LIST BACKUP OF DATABASE;
+LIST BACKUP OF ARCHIVELOG ALL;
+LIST ARCHIVELOG ALL;
+
+-- Reporting
+REPORT NEED BACKUP;
+REPORT SCHEMA;
+REPORT OBSOLETE;
+
+-- Maintenance
+CROSSCHECK BACKUP;
+CROSSCHECK ARCHIVELOG ALL;
+DELETE NOPROMPT OBSOLETE;
+DELETE NOPROMPT EXPIRED BACKUP;
+
+
+-- ============================================================================
+--  6. PASSWORD FILE RECOVERY
+-- ============================================================================
+--  IMPORTANT: RMAN does NOT back up the password file.
+--  If lost, remote SYSDBA connections fail.
+--
+--  Location (typical): $ORACLE_HOME/dbs/orapw<SID>
+--
+--  Recovery method --> Recreate using orapwd utility
+
+-- Example (run from OS shell, not SQL*Plus / RMAN):
+-- orapwd file=$ORACLE_HOME/dbs/orapw$ORACLE_SID password=<new_password> entries=10 force=y
+
+-- After recreation you may need to re-grant SYSDBA to other users:
+-- GRANT SYSDBA TO <username>;
+
+
+-- ============================================================================
+--  7. INIT PARAMETER FILE (PFILE / SPFILE)
+-- ============================================================================
+--  SPFILE is binary (preferred). PFILE is text.
+--  When CONTROLFILE AUTOBACKUP is ON, SPFILE is also backed up.
+
+-- If instance is still running you can create a PFILE from memory:
+-- CREATE PFILE='/tmp/init<SID>.ora' FROM MEMORY;
+
+-- Create PFILE from SPFILE
+-- CREATE PFILE='/tmp/init<SID>.ora' FROM SPFILE;
+
+-- Create SPFILE from PFILE
+-- CREATE SPFILE FROM PFILE='/tmp/init<SID>.ora';
+
+-- Restore SPFILE using RMAN (instance must be started NOMOUNT)
+-- RMAN> STARTUP NOMOUNT;
+-- RMAN> RESTORE SPFILE FROM AUTOBACKUP;
+-- or
+-- RMAN> RESTORE SPFILE FROM '<backup_piece_path>';
+
+-- After restore, restart the instance using the restored SPFILE.
+
+
+-- ============================================================================
+--  8. CONTROL FILE RECOVERY
+-- ============================================================================
+--  Control file is extremely critical.
+--  Always multiplex it (minimum 2, preferably 3 copies on different disks).
+--  CONTROL_FILES parameter controls the locations.
+
+-- View current control files
+SELECT name FROM v$controlfile;
+
+-- ========== Scenario: All control files lost ==========
+
+-- 1. Start instance in NOMOUNT
+STARTUP NOMOUNT;
+
+-- 2. (Optional but often needed) Set DBID
+--    Find DBID from previous RMAN logs or alert log
+-- SET DBID 1234567890;
+
+-- 3. Restore control file from autobackup
+RESTORE CONTROLFILE FROM AUTOBACKUP;
+
+-- OR restore from a known backup piece
+-- RESTORE CONTROLFILE FROM '/u01/backup/RMAN/c-1234567890-20250614-00';
+
+-- 4. Mount the database
+ALTER DATABASE MOUNT;
+
+-- 5. Recover the database
+RECOVER DATABASE;
+
+-- 6. Open with RESETLOGS (mandatory after restoring control file from backup)
+ALTER DATABASE OPEN RESETLOGS;
+
+-- IMPORTANT: After OPEN RESETLOGS a new incarnation is created.
+--            Take a fresh full backup immediately!
+
+
+-- ============================================================================
+--  9. REDO LOGS RECOVERY
+-- ============================================================================
+--  Redo logs are organized in GROUPS.
+--  Each group can have multiple MEMBERS (multiplexing).
+
+-- View redo log groups and members
+SELECT group#, member, status FROM v$logfile ORDER BY group#;
+SELECT group#, sequence#, status, archived FROM v$log ORDER BY group#;
+
+-- ========== Loss of ONE member of a group ==========
+-- (Database can usually stay open if other members are good)
+
+-- Drop the bad member
+ALTER DATABASE DROP LOGFILE MEMBER '/u01/oradata/ORCL/redo02b.log';
+
+-- Add a new member to the same group
+ALTER DATABASE ADD LOGFILE MEMBER '/u01/oradata/ORCL/redo02c.log' TO GROUP 2;
+
+-- ========== Loss of an entire CURRENT redo log group ==========
+-- This is critical and usually requires incomplete recovery
+-- (point-in-time recovery up to the last good SCN / archive)
+-- followed by OPEN RESETLOGS.
+
+
+-- ============================================================================
+--  10. TABLESPACE / DATAFILE RECOVERY
+-- ============================================================================
+--  Non-critical tablespaces can be recovered while the database is open
+--  (ARCHIVELOG mode required).
+
+-- View datafiles and tablespaces
+SELECT file#, name, status FROM v$datafile;
+SELECT tablespace_name, status FROM dba_tablespaces;
+
+-- ========== Recover a single datafile ==========
+
+-- 1. Take datafile offline (if not already)
+ALTER DATABASE DATAFILE 5 OFFLINE;
+
+-- 2. Restore the datafile
+RESTORE DATAFILE 5;
+
+-- 3. Recover the datafile
+RECOVER DATAFILE 5;
+
+-- 4. Bring datafile online
+ALTER DATABASE DATAFILE 5 ONLINE;
+
+-- ========== Recover a tablespace ==========
+
+RESTORE TABLESPACE users;
+RECOVER TABLESPACE users;
+
+-- Note: SYSTEM and UNDO tablespaces are special.
+--       Recovery usually requires the database to be in MOUNT state.
+
+
+-- ============================================================================
+--  11. ENTIRE DATABASE RECOVERY
+-- ============================================================================
+
+-- ========== Complete Recovery (no data loss) ==========
+
+-- 1. Start in NOMOUNT (if control files also lost) or MOUNT
+STARTUP MOUNT;
+
+-- 2. Restore the database
+RESTORE DATABASE;
+
+-- 3. Recover the database
+RECOVER DATABASE;
+
+-- 4. Open the database
+ALTER DATABASE OPEN;
+-- (Use OPEN RESETLOGS if control file was restored or incomplete recovery)
+
+
+-- ========== Incomplete / Point-in-Time Recovery ==========
+
+RUN {
+  SET UNTIL TIME "TO_DATE('2025-06-14 15:30:00','YYYY-MM-DD HH24:MI:SS')";
+  -- or SET UNTIL SCN 1234567;
+  -- or SET UNTIL SEQUENCE 45 THREAD 1;
+  RESTORE DATABASE;
+  RECOVER DATABASE;
+}
+
+ALTER DATABASE OPEN RESETLOGS;
+
+-- Always take a fresh full backup after OPEN RESETLOGS!
+
+
+-- ============================================================================
+--  12. USEFUL VALIDATION & MONITORING COMMANDS
+-- ============================================================================
+
+-- Validate database (checks for physical corruption)
+VALIDATE DATABASE;
+
+-- Validate a specific backup
+VALIDATE BACKUPSET <primary_key>;
+
+-- Check what RMAN thinks needs backup
+REPORT NEED BACKUP;
+
+-- Show current RMAN configuration
+SHOW ALL;
+
+-- List all incarnations (useful after RESETLOGS)
+LIST INCARNATION;
+
+
+-- ============================================================================
+--  13. BEST PRACTICES SUMMARY (from the video)
+-- ============================================================================
+--  1. Always run production databases in ARCHIVELOG mode.
+--  2. CONFIGURE CONTROLFILE AUTOBACKUP ON;   <-- do this on every database
+--  3. Multiplex control files and redo log members on different disks.
+--  4. Use a recovery catalog for larger / critical environments.
+--  5. Implement a clear retention policy and regularly delete obsolete backups.
+--  6. Test restore & recovery procedures regularly.
+--  7. Take Level 0 backups regularly + frequent Level 1 incrementals.
+--  8. After any OPEN RESETLOGS --> take a fresh full backup immediately.
+--  9. Monitor FRA space (archive destination full is a common outage cause).
+-- 10. Keep a record of your DBID and important SCNs.
+-- 11. Password file and other OS files need their own backup strategy.
+-- 12. Practice these labs until the steps become muscle memory.
+
+
+-- ============================================================================
+--  END OF NOTES
+--  Practice every scenario in a non-production lab environment.
+--  Original video: https://www.youtube.com/watch?v=SMwMoUxSgDk
+--  Channel: Database Guy
+-- ============================================================================

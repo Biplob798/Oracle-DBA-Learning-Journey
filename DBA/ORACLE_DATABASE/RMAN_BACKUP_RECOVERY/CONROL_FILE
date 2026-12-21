@@ -1,0 +1,269 @@
+What Is a Control File?
+
+Control file is a binary file that records the physical structure of the database.
+
+Control file contains
+- Database name
+- Names and locations of datafiles and online redo log files
+- Timestamp of the database creation
+- Current log sequence number
+- Checkpoint information
+
+- Control file must be available for writing by the Oracle database server whenever the database is open.
+- Without the control file, the database cannot be mounted and recovery is difficult.
+- Control file is specified using CONTROL_FILES initialization parameter.
+- It is recommended to have 2 or more control files preferably on separate disk drive.
+
+If any of the control files become unavailable during database operation, the instance becomes inoperable and should be aborted.
+
+
+
+What is the Error
+
+When you start the database (mount phase), you encounter
+
+SQL> startup;
+ORA-00205: error in identifying control file, check alert log for more info
+
+Solution – If one control file is lost, copy from other control file.
+
+If all control files are lost, and backup is present, restore from the backup.
+
+If all control files are lost, and backup is not present, recreate the control file.
+
+
+LABS – Control file is lost
+
+Scenario              Backup                Difficulty Level
+1 Control file is lost  Backup not required   Easy to recover
+All control files lost  Backup is available   Slightly difficult
+All control files lost  Backup is not available Tricky scenario
+
+
+Restore Control File When one Control file is lost
+
+Select current control file location
+Shutdown the database
+Copy remaining control file using operating system commands
+Open the database
+
+SQL> SELECT name FROM v$controlfile;
+/dbd/oradata/ora19d/control01.ctl < This is deleted/lost/corrupted
+/dbd/oradata/ora19d/control02.ctl
+SQL> SHUT IMMEDIATE;
+
+SQL> host cp /dbd/oradata/ora19d/control02.ctl /dbd/oradata/ora19d/control01.ctl
+SQL> STARTUP;
+SQL> SELECT open_mode FROM v$database;
+
+
+
+
+Restore Control File When all Control files are lost
+Control File Backup is present
+
+Restore from Control File auto backup
+Then Recover the Database
+
+RMAN> SHUTDOWN ABORT;
+
+RMAN> STARTUP NOMOUNT;
+
+RMAN> RESTORE CONTROLFILE FROM 'Contol_file_autobackup';
+
+RMAN> ALTER DATABASE MOUNT;
+
+RMAN> RECOVER DATABASE;
+
+RMAN> ALTER DATABASE OPEN RESETLOGS;
+
+
+
+Restore Control File When all Control files are lost
+Control File Backup is Not present
+
+Recreate the control file.
+Recover database using backup control file
+Recover database
+Open Database in Resetlogs Mode
+
+SQL> @/home/oracle/create_control_file.sql
+SQL> recover database using backup controlfile;
+RMAN> recover database;
+SQL> alter database open resetlogs;
+
+
+
+
+. oraenv
+ora19d
+
+sqlplus / as sysdba
+
+SELECT value FROM v$diag_info WHERE name = 'Diag Trace';
+
+-- Scenario 1 - When only one control file is lost
+
+. oraenv
+ora19d
+
+sqlplus / as sysdba
+
+SELECT name FROM v$controlfile;
+
+host rm /dbd/oradata/ora19d/control01.ctl
+
+rman target /
+
+
+sqlplus / as sysdba
+SHUT IMMEDIATE;
+SHUT ABORT;
+host cp /dbd/oradata/ora19d/control02.ctl /dbd/oradata/ora19d/control01.ctl
+STARTUP;
+SELECT open_mode FROM v$database;
+
+-- Scenario 2 - When all control files are lost but backup exist
+
+. oraenv
+ora19d
+
+sqlplus / as sysdba
+
+SELECT name FROM v$controlfile;
+
+host rm /dbd/oradata/ora19d/control01.ctl
+host rm /dbd/oradata/ora19d/control02.ctl
+
+SHUT IMMEDIATE;
+SHUT ABORT;
+
+cd /db1/backup/oracle/ora19d/; ls -lrt
+
+
+-- Restore Control File When all Control files are lost
+-- Control File Backup is Not present
+
+-- Steps:
+-- 1. Recreate the control file.
+-- 2. Recover database using backup controlfile
+-- 3. Recover database
+-- 4. Open Database in Resetlogs Mode
+
+SQL> @/home/oracle/create_control_file.sql
+SQL> recover database using backup controlfile;
+RMAN> recover database;
+SQL> alter database open resetlogs;
+
+
+### Quick Note on the Slide Commands
+* `@/home/oracle/create_control_file.sql` expects a valid `CREATE CONTROLFILE` script (ideally from a prior `ALTER DATABASE BACKUP CONTROLFILE TO TRACE;`), and the instance needs to be in `NOMOUNT` state before running it[cite: 13].
+* In real recovery, you normally run **either** SQL*Plus `RECOVER DATABASE USING BACKUP CONTROLFILE;` (applying archived/online redo logs) **or** RMAN `RECOVER DATABASE;`—not both as a strict sequence unless troubleshooting—and then follow up with `BACKUP DATABASE PLUS ARCHIVELOG;` after `OPEN RESETLOGS`[cite: 11, 13].
+
+
+
+-- Scenario 3 - When all control files are lost and no controlfile backup exists
+
+. oraenv
+ora19d
+
+sqlplus / as sysdba
+
+SELECT open_mode FROM v$database;
+
+SELECT name FROM v$controlfile;
+
+host rm /dbd/oradata/ora19d/control01.ctl
+host rm /dbd/oradata/ora19d/control02.ctl
+
+SHUT IMMEDIATE;
+SHUT ABORT;
+EXIT;
+
+--Recreate the control file.
+
+vi /home/oracle/create_control_file.sql
+
+CREATE CONTROLFILE REUSE DATABASE "ORA19D" RESETLOGS ARCHIVELOG
+    MAXLOGFILES 16
+    MAXLOGMEMBERS 3
+    MAXDATAFILES 100
+    MAXINSTANCES 8
+    MAXLOGHISTORY 292
+LOGFILE
+  GROUP 1 '/dbd/oradata/ora19d/redo_01.log'  SIZE 200M BLOCKSIZE 512,
+  GROUP 2 '/dbd/oradata/ora19d/redo_02.log'  SIZE 200M BLOCKSIZE 512,
+  GROUP 3 '/dbd/oradata/ora19d/redo_03.log'  SIZE 200M BLOCKSIZE 512
+DATAFILE
+  '/dbd/oradata/ora19d/system01.dbf',
+  '/dbd/oradata/ora19d/sysaux01.dbf',
+  '/dbd/oradata/ora19d/undotbs01.dbf',
+  '/dbd/oradata/ora19d/users01.dbf'
+CHARACTER SET AL32UTF8
+
+
+### Adapting This Script for `CLUSTER`
+* **Don't run it as-is:** It is cut off before the terminating semicolon (`;`) and still references `ORA19D` and `/dbd/oradata/ora19d/...` paths[cite: 12].
+* **Match actual files:** Replace the database name with `"CLUSTER"` and update `LOGFILE` and `DATAFILE` paths (plus any extra tablespace datafiles or redo members) to match what actually exists on disk.
+* **Verify character set & mode:** Confirm `AL32UTF8` and `RESETLOGS` / `ARCHIVELOG` match your database's real configuration, and make sure the instance is in `NOMOUNT` before executing the SQL statement.
+
+
+sqlplus / as sysdba
+
+STARTUP NOMOUNT;
+
+@/home/oracle/create_control_file.sql
+
+-- Database should be in Mount Mode
+
+SELECT open_mode FROM v$database;
+
+-- Recover Database using backup control file
+
+RECOVER DATABASE using backup controlfile;
+
+--Recover Database using RMAN
+
+rman target /
+
+RECOVER DATABASE;
+ALTER DATABASE OPEN resetlogs;
+SELECT open_mode FROM v$database;
+
+### SHOW ALL Messed up
+CONFIGURE BACKUP OPTIMIZATION ON;
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/dbe/backup/oracle/ora19d/o...';
+CONFIGURE DEVICE TYPE DISK PARALLELISM 1 BACKUP TYPE TO COMPRESSED BACKUPSET;
+CONFIGURE CHANNEL DEVICE TYPE DISK FORMAT '/dbe/backup/oracle/ora19d/ora19d_b-%I_%T_s%s_p%p...';
+CONFIGURE SNAPSHOT CONTROLFILE NAME TO '/dbe/backup/oracle/ora19d/snapcf_ora19d.f';
+
+-- ##### Take one backup here as we have done RESETLOGS
+
+rman target /
+
+BACKUP DATABASE PLUS ARCHIVELOG;
+
+--###################################################--
+|  LAB 3 - Redo Logs                                |
+--###################################################--
+-- Scenario 1: 1 Redo log Member(file) is lost (easy to RECOVER)
+
+### Notes for `CLUSTER`
+* The first two `CONFIGURE` format strings are clipped on the right edge of the screenshot, so copy them from your actual lab file rather than running the truncated paths[cite: 12].
+* Update `/dbe/backup/oracle/ora19d/...` and `snapcf_ora19d.f` to match your `CLUSTER` backup directory and SID before applying the RMAN configuration[cite: 12].
+* This wraps up the control file lab and transitions into **Lab 3 (Redo Logs)**—starting with losing a single redo log member[cite: 12].
+
+
+
+
+
+
+### Execution Notes for `CLUSTER`
+* **State transition:** Running `CREATE CONTROLFILE` in `NOMOUNT` automatically leaves the database in `MOUNT` mode on success, so `SELECT open_mode FROM v$database;` should report `MOUNTED`[cite: 13].
+* **Recovery prompts:** `RECOVER DATABASE USING BACKUP CONTROLFILE;` may prompt for archived log filenames (`AUTO` applies available logs, or enter the exact online redo log path if recovery stops at the current log)[cite: 13].
+* **Finish up:** Once recovery completes, open with `ALTER DATABASE OPEN RESETLOGS;`, re-add temporary tablespace tempfiles if needed, and run `BACKUP DATABASE PLUS ARCHIVELOG;`[cite: 11, 13].
+
+
+
+
+
