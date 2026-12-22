@@ -1,0 +1,8 @@
+mkdir 
+
+
+SHOW PARAMETER db_recovery_file_dest_size;
+
+
+SHOW PARAMETER db_recovery_file_dest;
+
