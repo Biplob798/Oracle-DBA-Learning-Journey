@@ -1,0 +1,7 @@
+
+--inconsistent backup
+
+Inconsistent backup that includes the backup of all the necessary files including control files, redo logs and archive logs could save your database from catastrophic events.
+
+
+An inconsistent backup happens when the database files (datafiles, control files, and redo logs) are not all at the same checkpoint/SCN when copied—most commonly because the database is OPEN and actively changing data, or because it was not cleanly shut down (for example, after a crash or SHUTDOWN ABORT).

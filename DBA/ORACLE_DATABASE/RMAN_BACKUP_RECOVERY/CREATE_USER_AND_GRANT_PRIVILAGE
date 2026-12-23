@@ -1,0 +1,45 @@
+SQLPLUS / AS SYSDBA;
+
+SHOW USER;
+
+-- SHOW CON_NAME; IF NEEDED DATABASE IS CDB OR PDB
+
+CREATE USER RMAN IDENTIFIED BY R;
+
+
+CREATE USER RMAN IDENTIFIED BY R CONTAINER=ALL;
+GRANT CREATE SESSION TO RMAN;
+
+-- OR 
+
+ALTER USER BackupAdmin
+  IDENTIFIED BY R
+  DEFAULT TABLESPACE users
+  QUOTA 10M ON users
+  TEMPORARY TABLESPACE temp
+  ACCOUNT UNLOCK;
+
+grant sysbackup to BackupAdmin;
+
+revoke sysbackup from BackupAdmin;
+
+rollback;
+
+-- create a common user when use cdb database;
+CREATE USER c##BackupAdmin
+IDENTIFIED BY pass101
+DEFAULT TABLESPACE users
+QUOTA 10M ON users
+TEMPORARY TABLESPACE temp
+ACCOUNT UNLOCK;
+
+
+*(Note: The `#` lines in the image are slide comments, not valid SQL*Plus syntax—remove them before executing. Also, on your non-CDB `cluster` database, `c##BackupAdmin` will still trigger `ORA-65094` unless you drop `c##`.)*
+
+-- GRANT THE PRIVILEGE 
+
+grant sysbackup to c##BackupAdmin;
+
+-- if need revoke privilege
+
+revoke sysbackup from c##BackupAdmin;

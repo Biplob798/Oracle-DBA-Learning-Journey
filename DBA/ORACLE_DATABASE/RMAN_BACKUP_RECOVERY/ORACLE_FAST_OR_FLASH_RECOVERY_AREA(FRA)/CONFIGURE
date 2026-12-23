@@ -1,8 +1,39 @@
-mkdir 
+--Default location where storage RMAN BACKUP DATA
 
+/u01/app/oracle/fast_recovery_area/CLUSTER/
 
-SHOW PARAMETER db_recovery_file_dest_size;
+-- CUSTOMIZE FOLDER BY CREATE LOCATION FOR RMAN BACKUP DATA
+mkdir oracle_fra
+
 
 
 SHOW PARAMETER db_recovery_file_dest;
+SHOW PARAMETER db_recovery_file_dest_size;
+
+
+
+
+-- if needed change default fra location by alter
+
+
+
+ALTER SYSTEM SET db_recovery_file_dest = '/home/oracle' SCOPE = BOTH;
+
+-- if needed change default fra file size by alter
+
+ALTER SYSTEM SET db_recovery_file_dest_size = 2G SCOPE = BOTH;
+
+-- for check all info for fra space how much and not
+v$recovery_file_dest
+
+Location of the FRA
+Maximum amount of disk space allocated to FRA.
+Amount of disk space used by Fast recovery area.
+The amount of disk space that you can reclaim.
+Numbers of files stored in Flash recovery area.
+
+
+column name format a20;
+SELECT name, space_limit, space_used FROM v$recovery_file_dest;
+
 

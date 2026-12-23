@@ -1,0 +1,35 @@
+mkdir -p /home/oracle/oracle_backup
+chown oracle:oinstall /home/oracle/oracle_backup
+chmod 750 /home/oracle/oracle_backup
+
+
+sqlplus / as sysdba;
+
+CREATE TABLESPACE "RMAN_BACKUP"
+  DATAFILE '/home/oracle/oracle_backup/rman_catalog_01.dbf'
+  SIZE 100M
+  AUTOEXTEND ON NEXT 100M MAXSIZE 1024M
+  EXTENT MANAGEMENT LOCAL
+  SEGMENT SPACE MANAGEMENT AUTO
+  ONLINE;
+
+-- HOW TO CHECK DATA BLOCK SIZE
+SELECT BLOCK_SIZE FROM DBA_TABLESPACES 
+WHERE TABLESPACE_NAME='RMAN_BACKUP';
+
+
+
+
+-- Clause-by-Clause Breakdown
+-- CREATE TABLESPACE "RMAN_BACKUP": Creates a permanent tablespace named RMAN_BACKUP. Double quotes preserve exact casing (uppercase here, so it matches normal Oracle identifiers).
+-- DATAFILE '/home/oracle/oracle_backup/rman_catalog_01.dbf': Specifies the OS 
+-- path and filename for the datafile. The directory /home/oracle/oracle_backup must already exist and be writable by the oracle OS user (or use OMF/ASM if configured).
+-- SIZE 100M: Initial allocation of the datafile is 100 MB.
+-- AUTOEXTEND 
+-- ON NEXT 100M: Allows Oracle to automatically add 100 MB whenever existing space fills up, instead of immediately throwing ORA-01653.
+-- MAXSIZE 1024M: Caps growth at 1024 MB (1 GB) so runaway catalog/metadata growth cannot fill the filesystem.
+-- EXTENT MANAGEMENT 
+-- LOCAL: Tracks free space inside the datafile using bitmaps rather than data dictionary tables, reducing contention and fragmentation.
+-- SEGMENT SPACE MANAGEMENT 
+-- AUTO: Uses Automatic Segment Space Management (ASSM) via bitmaps instead of manual PCTFREE/freelists tuning.
+-- ONLINE: Brings the tablespace online immediately upon creation so users/schemas can use it right away (this is also the default).

@@ -1,0 +1,38 @@
+-- CREATE ARCHIVELOG DIRECTORY
+
+mkdir -p /home/oracle/ArchiveLog /home/oracle/ArchiveLog2
+chmod 750 /home/oracle/ArchiveLog /home/oracle/ArchiveLog2
+
+pwd 
+/home/oracle/ArchiveLog
+
+
+sqlplus / as sysdba
+
+
+alter system set log_archive_dest_1= 'LOCATION= /home/oracle/ArchiveLog';
+
+
+-- FOR CHECT DEFAULT ARCHIVELOG DIRCTORY
+
+ARCHIVE LOG LIST;
+
+SHOW PARAMETER log_archive_dest_
+SHOW PARAMETER db_recovery_file_dest
+                                        
+-- NOW IF NEEDED WE SET AND CONFIG ARCHIVELOG DIRECTORY
+
+
+-- DEFAULT LOCATION 
+/dbe/backup/arch/ora1
+-- IF NEED WE ALTER ONE OR MULTIPLE DIRECTORY FOR ARCHIVELOG DIRECTORY
+
+ALTER SYSTEM SET log_archive_dest_1 = 'LOCATION=/home/oracle/ArchiveLog MANDATORY' SCOPE=BOTH;
+ALTER SYSTEM SET log_archive_dest_2 = 'LOCATION=/home/oracle/ArchiveLog2 MANDATORY' SCOPE=BOTH;
+
+-- for check what exit
+SHOW PARAMETER log_archive_min_succeed_dest;
+
+this for if we needed any change 
+
+ALTER SYSTEM SET log_archive_min_succeed_dest = 2 SCOPE=BOTH;

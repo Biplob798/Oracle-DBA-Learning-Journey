@@ -1,0 +1,19 @@
+-- OFFLINE BACKUP
+
+A Backup Which Is Performed While 
+The Database Instance Is Down.
+
+
+--ADVANTAGE
+
+It does not require any special configuration.
+
+--In NOARCHIVELOG mode
+
+Changes made after the full backup are not recoverable.
+The point-in-time recovery is not possible
+
+
+--CONSISTENT
+
+An offline backup is consistent only when the datafiles, control files and redo logs are synced with each other.

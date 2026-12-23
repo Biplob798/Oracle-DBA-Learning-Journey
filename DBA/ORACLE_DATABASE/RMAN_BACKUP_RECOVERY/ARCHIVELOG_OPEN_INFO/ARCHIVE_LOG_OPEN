@@ -1,0 +1,88 @@
+Archiving is defined as the operation in which the archiver background process copies filled online redo log files to offline destinations
+
+
+An offline copy of an online redo log is called an ARCHIVED REDO LOG.
+
+
+-- FIRST CHECK WHERE LOCATION ARCHIVE LOG IS DESTINATION DIRECTORY
+
+1. Configure the Fast Recovery Area, and
+2. Configure the Archive log Destination Directory.
+
+
+
+The Two Main Parameters FOR Configure the Archive log Destination Directory.
+
+
+The Two Main Parameters
+
+1. LOG_ARCHIVE_DEST_n
+2. LOG_ARCHIVE_MIN_SUCCEED_DEST
+
+-- LOG_ARCHIVE_DEST_n
+
+Archive log destination directory is a location which Oracle uses to save the archived copies of the online redo log files during backup operations.
+
+
+
+LOG_ARCHIVE_DEST_n
+
+We can define up to 10 destinations for saving the archive logs.
+
+
+LOG_ARCHIVE_DEST_n
+
+By default there is No Archive log destination directory setup.
+
+
+LOG_ARCHIVE_DEST_n
+
+Using LOG_ARCHIVE_DEST_n you can set up a location which could either be:
+
+A Local Directory
+A Network Directory
+A NAS Location
+A Service Name
+
+
+
+How To Setup ArchiveLog Directory
+
+
+
+-- LOG_ARCHIVE_MIN_SUCCEED_DEST
+
+
+LOG_ARCHIVE_MIN_SUCCEED_DEST
+
+Sets the total number of Archive Log Destination Directories that need to have successful copies of the online redo logs to be considered as successfully archived.
+
+
+
+-- open archivelog mode open
+
+sqlplus / as sysdba;
+
+
+SQL> archive log list;
+Database log mode              Archive Mode
+Automatic archival             Enabled
+Archive destination            /home/oracle/ArchiveLog2
+Oldest online log sequence     12
+Next log sequence to archive   14
+Current log sequence           14
+SQL>
+
+-- in this my database archive log mode is enabled so if not enable we can enable by this follow
+
+
+SHUTDOWN IMMEDIATE;
+
+STARTUP MOUNT;
+
+
+ALTER DATABASE ARCHIVELOG;
+ALTER DATABASE OPEN;
+
+
+SELECT log_mode FROM v$database;
