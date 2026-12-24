@@ -1,0 +1,6 @@
+
+rman target /
+
+delete archivelog all;
+
+yes

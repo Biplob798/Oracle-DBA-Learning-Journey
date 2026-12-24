@@ -1,0 +1,115 @@
+SQLPLUS / AS SYSDBA
+
+
+SQL> SELECT DISTINCT type
+FROM v$controlfile_record_section
+ORDER BY type;
+
+TYPE
+----------------------------
+ACM OPERATION
+ARCHIVED LOG
+AUXILIARY DATAFILE COPY
+BACKUP CORRUPTION
+BACKUP DATAFILE
+BACKUP PIECE
+BACKUP REDOLOG
+BACKUP SET
+BACKUP SPFILE
+CKPT PROGRESS
+COPY CORRUPTION
+DATABASE
+DATABASE BLOCK CORRUPTION
+DATABASE INCARNATION
+DATAFILE
+DATAFILE COPY
+DATAFILE HISTORY
+DELETED OBJECT
+FILENAME
+FLASHBACK LOG
+FOREIGN ARCHIVED LOG
+GUARANTEED RESTORE POINT
+INSTANCE SPACE RESERVATION
+LOG HISTORY
+MTTR
+MULTI INSTANCE REDO APPLY
+OFFLINE RANGE
+PDB RECORD
+PDBINC RECORD
+PROXY COPY
+RECOVERY DESTINATION
+REDO LOG
+REDO THREAD
+REMOVABLE RECOVERY FILES
+RESTORE POINT
+RMAN CONFIGURATION
+RMAN STATUS
+STANDBY DATABASE MATRIX
+TABLESPACE
+TABLESPACE KEY HISTORY
+TEMPORARY FILENAME
+THREAD INSTANCE NAME MAPPING
+
+42 rows selected.
+
+
+-- Attach ORADEBUG and lift the trace cap
+
+ORADEBUG SETMYPID
+ORADEBUG UNLIMIT
+
+-- Dump the control file at level 9
+
+ALTER SESSION SET EVENTS 'IMMEDIATE TRACE NAME CONTROLF LEVEL 9';
+
+-- Locate and inspect the trace file
+
+ORADEBUG TRACEFILE_NAME
+
+
+
+-- There are two ways to check the name and location of the control files of your database. These are..
+
+
+-- 1. Using the “SHOW PARAMETER” statement
+
+-- This statement will show you the name of the control files along with their location. Like this
+SQL> SHOW PARAMETER control_files;
+
+NAME                                 TYPE        VALUE
+------------------------------------ ----------- ------------------------------
+control_files                        string      /u01/app/oracle/oradata/CLUSTE
+                                                 R/control01.ctl, /u01/app/orac
+                                                 le/fast_recovery_area/CLUSTER/
+                                                 control02.ctl
+SQL>
+
+
+
+SQL> SET LINESIZE 160
+COLUMN name FORMAT A75
+SELECT name, status, block_size, file_size_blks
+FROM v$controlfile;
+SQL> SQL>   2
+NAME                                                                        STATUS  BLOCK_SIZE FILE_SIZE_BLKS
+--------------------------------------------------------------------------- ------- ---------- --------------
+/u01/app/oracle/oradata/CLUSTER/control01.ctl                                            16384            646
+/u01/app/oracle/fast_recovery_area/CLUSTER/control02.ctl                                 16384            646
+
+SQL>
+
+ 
+SELECT name FROM v$controlfile;
+
+
+
+SQL> SELECT name FROM v$controlfile;
+
+NAME
+---------------------------------------------------------------------------
+/u01/app/oracle/oradata/CLUSTER/control01.ctl
+/u01/app/oracle/fast_recovery_area/CLUSTER/control02.ctl
+
+SQL>
+
+

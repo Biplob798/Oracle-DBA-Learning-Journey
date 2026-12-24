@@ -1,0 +1,16 @@
+sqlplus / as sysdba
+
+column name format a15;
+
+select name,storage_size from v$restore_point;
+
+-- if show restore_point we can drop this if needed by this command
+
+drop restore point Restore_point_name;
+
+
+rman target /
+
+delete archivelog all;
+
+

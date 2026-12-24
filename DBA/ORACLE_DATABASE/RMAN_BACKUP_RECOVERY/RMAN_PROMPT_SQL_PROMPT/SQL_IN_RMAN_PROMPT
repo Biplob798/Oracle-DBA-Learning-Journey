@@ -1,0 +1,7 @@
+. oraenv 
+
+rman target /
+
+
+
+SELECT TABLESPACE_NAME FROM DBA_TABLESPACES;

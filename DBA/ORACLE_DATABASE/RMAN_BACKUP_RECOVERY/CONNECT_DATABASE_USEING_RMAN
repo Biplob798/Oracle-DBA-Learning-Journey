@@ -1,0 +1,32 @@
+. oraenv
+
+-- Connect with CDB Using External user
+rman target /
+
+
+-- Connect with CDB Using SYS user
+
+rman target sys
+
+-- Connect with CDB Using common user
+
+rman target BackupAdmin/R
+
+-- RMAN TERGET command with NET SERVICE
+
+rman target BackupAdmin/R
+
+
+-- How To Connect With The PDB
+
+rman target BackupAdmin/R
+
+-- Connect To RMAN with PDB using SYS user 
+
+rman target sys/s
+
+
+-- Connect To RMAN with PDB using COMMON user
+
+
+rman target BackupAdmin/R@cluster

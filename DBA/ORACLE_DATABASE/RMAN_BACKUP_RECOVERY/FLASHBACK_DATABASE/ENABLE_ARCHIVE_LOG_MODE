@@ -1,0 +1,36 @@
+-- Convert database to ARCHIVELOG 
+
+mkdir -p /dbe/backup/arch/ora19d
+
+. oraenv
+ora19d
+
+sqlplus / as sysdba
+
+ALTER SYSTEM SET LOG_ARCHIVE_DEST_1='LOCATION=USER_DB_RECOVERY_FILE_DEST';
+
+ALTER SYSTEM SET LOG_ARCHIVE_DEST_1='location=/dbe/backup/arch/ora19d/' SCOPE=BOTH;
+ALTER SYSTEM SET LOG_ARCHIVE_FORMAT='ora19d-s%S_t%t_r%r.arc' SCOPE=spfile;
+
+-- %S           Zero-filled sequence number
+-- %t           Timestamp
+-- %r           Resetlogs ID
+
+
+
+SHUT IMMEDIATE;
+STARTUP MOUNT;
+ALTER DATABASE ARCHIVELOG;
+ARCHIVE LOG LIST;
+
+
+ALTER DATABASE OPEN;
+
+SELECT open_mode FROM  v$database;
+EXIT;
+
+
+-- ARCHIVELOG can only be configured in MOUNT Mode.
+
+
+

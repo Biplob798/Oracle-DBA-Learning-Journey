@@ -1,0 +1,4 @@
+sqlplus / as sysdba
+
+
+alter database flashback off;  [this so sensitive part not do no need emarajency]

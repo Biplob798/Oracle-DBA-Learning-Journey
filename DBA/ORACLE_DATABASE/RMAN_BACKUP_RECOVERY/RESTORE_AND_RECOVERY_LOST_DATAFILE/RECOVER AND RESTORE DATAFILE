@@ -1,0 +1,174 @@
+
+SQL> SHOW PARAMETER diagnostic_dest
+
+NAME                                 TYPE        VALUE
+------------------------------------ ----------- ------------------------------
+diagnostic_dest                      string      /u01/app/oracle
+SQL>
+
+
+
+SQL> SET LINESIZE 160
+COLUMN name FORMAT A65
+SELECT file#, name, status, enabled
+FROM v$datafile
+ORDER BY file#;
+SQL> SQL>   2    3
+     FILE# NAME                                                              STATUS  ENABLED
+---------- ----------------------------------------------------------------- ------- ----------
+         1 /u01/app/oracle/oradata/CLUSTER/system01.dbf                      SYSTEM  READ WRITE
+         3 /u01/app/oracle/oradata/CLUSTER/sysaux01.dbf                      ONLINE  READ WRITE
+         4 /u01/app/oracle/oradata/CLUSTER/undotbs01.dbf                     ONLINE  READ WRITE
+         5 /home/oracle/oracle_backup/rman_catalog_01.dbf                    ONLINE  READ WRITE
+         7 /u01/app/oracle/oradata/CLUSTER/users01.dbf                       ONLINE  READ WRITE
+
+SQL>
+
+
+
+
+SQL> SELECT file#, error, online_status, change#, time
+FROM v$recover_file
+ORDER BY file#;
+  2    3
+no rows selected
+
+
+
+
+RMAN> VALIDATE DATABASE;
+
+Starting validate at 24-DEC-26
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting validation of datafile
+channel ORA_DISK_1: specifying datafile(s) for validation
+input datafile file number=00001 name=/u01/app/oracle/oradata/CLUSTER/system01.dbf
+input datafile file number=00003 name=/u01/app/oracle/oradata/CLUSTER/sysaux01.dbf
+input datafile file number=00004 name=/u01/app/oracle/oradata/CLUSTER/undotbs01.dbf
+input datafile file number=00005 name=/home/oracle/oracle_backup/rman_catalog_01.dbf
+input datafile file number=00007 name=/u01/app/oracle/oradata/CLUSTER/users01.dbf
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:07
+List of Datafiles
+=================
+File Status Marked Corrupt Empty Blocks Blocks Examined High SCN
+---- ------ -------------- ------------ --------------- ----------
+1    OK     0              17186        116488          3139867
+  File Name: /u01/app/oracle/oradata/CLUSTER/system01.dbf
+  Block Type Blocks Failing Blocks Processed
+  ---------- -------------- ----------------
+  Data       0              81061
+  Index      0              13149
+  Other      0              5084
+
+File Status Marked Corrupt Empty Blocks Blocks Examined High SCN
+---- ------ -------------- ------------ --------------- ----------
+3    OK     0              23447        79360           3139868
+  File Name: /u01/app/oracle/oradata/CLUSTER/sysaux01.dbf
+  Block Type Blocks Failing Blocks Processed
+  ---------- -------------- ----------------
+  Data       0              8938
+  Index      0              6620
+  Other      0              40355
+
+File Status Marked Corrupt Empty Blocks Blocks Examined High SCN
+---- ------ -------------- ------------ --------------- ----------
+4    OK     0              601          42240           3139868
+  File Name: /u01/app/oracle/oradata/CLUSTER/undotbs01.dbf
+  Block Type Blocks Failing Blocks Processed
+  ---------- -------------- ----------------
+  Data       0              0
+  Index      0              0
+  Other      0              41639
+
+File Status Marked Corrupt Empty Blocks Blocks Examined High SCN
+---- ------ -------------- ------------ --------------- ----------
+5    OK     0              12673        12800           3016101
+  File Name: /home/oracle/oracle_backup/rman_catalog_01.dbf
+  Block Type Blocks Failing Blocks Processed
+  ---------- -------------- ----------------
+  Data       0              0
+  Index      0              0
+  Other      0              127
+
+File Status Marked Corrupt Empty Blocks Blocks Examined High SCN
+---- ------ -------------- ------------ --------------- ----------
+7    OK     0              101          641             1252497
+  File Name: /u01/app/oracle/oradata/CLUSTER/users01.dbf
+  Block Type Blocks Failing Blocks Processed
+  ---------- -------------- ----------------
+  Data       0              60
+  Index      0              15
+  Other      0              464
+
+channel ORA_DISK_1: starting validation of datafile
+channel ORA_DISK_1: specifying datafile(s) for validation
+including current control file for validation
+including current SPFILE in backup set
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:01
+List of Control File and SPFILE
+===============================
+File Type    Status Blocks Failing Blocks Examined
+------------ ------ -------------- ---------------
+SPFILE       OK     0              2
+Control File OK     0              646
+Finished validate at 24-DEC-26
+
+RMAN>
+
+
+
+
+RMAN> CROSSCHECK BACKUP;
+CROSSCHECK ARCHIVELOG ALL;
+LIST BACKUP SUMMARY;
+
+using channel ORA_DISK_1
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/u01/app/oracle/fast_recovery_area/CLUSTER/autobackup/2026_12_20/o1_mf_s_1252479210_olhjfthf_.bkp RECID=6 STAMP=1252479210
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/u01/app/oracle/fast_recovery_area/CLUSTER/autobackup/2026_12_20/o1_mf_s_1252479508_olhjq54k_.bkp RECID=8 STAMP=1252479509
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/home/oracle/CLUSTER/autobackup/2026_12_23/o1_mf_s_1252737754_olqdxbdt_.bkp RECID=9 STAMP=1252737754
+Crosschecked 3 objects
+
+
+RMAN>
+released channel: ORA_DISK_1
+allocated channel: ORA_DISK_1
+channel ORA_DISK_1: SID=466 device type=DISK
+specification does not match any archived log in the repository
+
+RMAN>
+
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+6       B  F  A DISK        20-DEC-26       1       1       NO         TAG20261220T065330
+8       B  F  A DISK        20-DEC-26       1       1       NO         TAG20261220T065828
+9       B  F  A DISK        23-DEC-26       1       1       NO         TAG20261223T064233
+
+RMAN>
+
+
+
+
+<!-- Only When You Actually Need to Restore (Disaster Recovery)
+
+If a real datafile loss or corruption happens later, use this cleaner version of your sequence (dropping the redundant second SHUTDOWN IMMEDIATE and using ALTER DATABASE OPEN; after recovery): -->
+
+
+. oraenv
+rman target /
+
+
+SHUTDOWN IMMEDIATE;
+STARTUP MOUNT;
+RESTORE DATABASE;
+RECOVER DATABASE;
+ALTER DATABASE OPEN;
+
+
+shutdown immediate
+
+startup

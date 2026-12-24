@@ -1,0 +1,17 @@
+. oraenv
+rman target /
+
+SELECT TABLESPACE_NAME FROM DBA_TABLESPACES;
+
+-- after query this show me thouse table space
+
+-- SYSTEM
+-- SYSAUX
+-- UNDOTBS1
+-- TEMP
+-- USERS
+-- RMAN_BACKUP  -- [Thats Tablespaces we create manaualy]
+
+-- RMAN TERMINAL CLEAR SCREEN
+
+host 'clear';

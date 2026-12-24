@@ -1,0 +1,14 @@
+SQL> SHOW PARAMETER db_recovery_file_dest;
+SELECT name, space_limit, space_used, space_reclaimable, number_of_files
+FROM v$recovery_file_dest;
+
+NAME                                 TYPE        VALUE
+------------------------------------ ----------- ------------------------------
+db_recovery_file_dest                string      /home/oracle
+db_recovery_file_dest_size           big integer 2G
+SQL>   2
+NAME                                                              SPACE_LIMIT SPACE_USED SPACE_RECLAIMABLE NUMBER_OF_FILES
+----------------------------------------------------------------- ----------- ---------- ----------------- ---------------
+/home/oracle                                                       2147483648   32096256          21397504          3
+
+SQL>

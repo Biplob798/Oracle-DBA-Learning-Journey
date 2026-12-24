@@ -1,0 +1,8 @@
+sqlplus / as sysdba
+
+cl scr
+# fist see my exiting size 
+SHOW PARAMETER db_recovery_file_dest;
+# after if we need we can alter by this command
+
+alter system set db_recovery_file_dest_size=10G; [this  need of your disk size ar uppor depend korya hobya]

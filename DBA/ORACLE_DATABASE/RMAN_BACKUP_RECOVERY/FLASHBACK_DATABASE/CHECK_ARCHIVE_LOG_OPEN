@@ -1,0 +1,12 @@
+SQLPLUS / AS SYSDBA
+
+ARCHIVE LOG LIST;
+
+SQL> ARCHIVE LOG LIST;
+Database log mode              Archive Mode
+Automatic archival             Enabled
+Archive destination            /home/oracle/ArchiveLog2  [ THIS PART WE WORK THATS OUR ARCHIVE LOG BACKUP]
+Oldest online log sequence     13
+Next log sequence to archive   15
+Current log sequence           15
+SQL>

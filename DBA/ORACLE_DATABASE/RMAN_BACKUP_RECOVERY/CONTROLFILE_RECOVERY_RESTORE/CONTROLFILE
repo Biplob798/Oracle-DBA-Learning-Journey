@@ -1,0 +1,18 @@
+WHAT IS A CONTROL FILE?
+
+The Control file is a small binary file that is created with the database. Since it’s a binary file thus it’s not directly accessible to you. It contains all the important information about the database without which the proper functioning of the database is impossible.
+
+
+What Does The Control File Contain?
+
+
+Database name
+Names & Locations of Data Files
+Names & Locations of Online Redo Log
+Current Online Redo Log Sequence Number
+Checkpoint Information, and
+Names & Locations of RMAN Backup Files (if using).
+
+<!-- for check which type of data store in controlfile by this  command -->
+
+v$controlfile_record_section

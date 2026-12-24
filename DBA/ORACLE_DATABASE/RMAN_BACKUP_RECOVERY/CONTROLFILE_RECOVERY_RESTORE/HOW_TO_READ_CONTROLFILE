@@ -1,0 +1,71 @@
+-- we can get or read controlfile when database is mount if database is nomount we cannot do this 
+
+sqlplus / as sysdba
+
+clear scr
+
+startup nomount;
+
+alter database mount;
+
+
+SHOW PARAMETER control_files;
+
+SELECT name FROM v$controlfile;
+
+
+-- befor alter we check by this 
+
+SET LINESIZE 160
+COLUMN name FORMAT A75
+SELECT name, status, block_size, file_size_blks
+FROM v$controlfile
+ORDER BY name;
+
+SHOW PARAMETER control_files;
+
+SQL> SELECT name FROM v$controlfile;
+
+NAME
+---------------------------------------------------------------------------
+/u01/app/oracle/oradata/CLUSTER/control01.ctl
+/u01/app/oracle/fast_recovery_area/CLUSTER/control02.ctl
+
+SQL> SET LINESIZE 160
+COLUMN name FORMAT A75
+SELECT name, status, block_size, file_size_blks
+FROM v$controlfile
+ORDER BY name;
+
+SHOW PARAMETER control_files;SQL> SQL>   2    3
+NAME                                                                        STATUS  BLOCK_SIZE FILE_SIZE_BLKS
+--------------------------------------------------------------------------- ------- ---------- --------------
+/u01/app/oracle/fast_recovery_area/CLUSTER/control02.ctl                        16384             646
+/u01/app/oracle/oradata/CLUSTER/control01.ctl                                   16384             646
+
+SQL> SQL>
+
+NAME                                 TYPE        VALUE
+------------------------------------ ----------- ------------------------------
+control_files                        string      /u01/app/oracle/oradata/CLUSTE
+                                                 R/control01.ctl, /u01/app/orac
+                                                 le/fast_recovery_area/CLUSTER/
+                                                 control02.ctl
+SQL>
+SQL>
+
+
+-- first way to read controlfile
+
+alter database backup controlfile to trace as '/home/oracle/trace_cf.txt';
+
+-- second way to read controlfile the ORADEBUG UTILITY
+
+
+sqlplus / as sysdba
+
+
+ORADEBUG SETMYPID
+ORADEBUG UNLIMIT
+ALTER SESSION SET EVENTS 'IMMEDIATE TRACE NAME CONTROLF LEVEL 9';
+ORADEBUG TRACEFILE_NAME

@@ -1,0 +1,150 @@
+When you configure the RMAN to Auto backup the control file. It will not only automatically backup the control file but also automatically backup the server parameter file
+
+
+1. automatically backup the control file
+2. automatically backup the server parameter file
+
+
+In case if you are not using Recovery catalog, then enabling the auto backup of Control files of your database is recommended.
+
+Before I show you how to enable auto backup of the control file let me answer a question
+
+
+
+When does RMAN performs the Auto Backup of The Control files?
+
+
+RMAN auto backup the control file and server parameter file when -
+
+1. RMAN has successfully completed the BACKUP or COPY command.
+2. RMAN has successfully completed the CREATE CATALOG command.
+3. When there are any changes to physical structure of the database.
+
+
+What process performs the auto backup of the control file in case of structural changes of the database?
+
+
+Since everything is taking place in RMAN thus we tend to think and answer “The RMAN process” performs the auto backup. But it’s wrong,
+
+Actually Oracle Server Process performs the auto backup of the control file and server parameter file when there is any structural change in the database.
+
+
+HOW TO ENABLE AUTO BACKUP OF THE CONTROL FILE
+
+Enable control-file autobackup directly inside RMAN so every backup/copy job and structural change automatically saves both the control file and the SPFILE.
+
+
+step-1:
+
+rman target /
+
+step-2:
+
+configure controlfile autobackup on;
+
+
+<!-- How To Disable Auto Backup of The Control File. -->
+
+rman target /
+
+
+CONFIGURE CONTROLFILE AUTOBACKUP OFF;
+
+
+SHOW CONTROLFILE AUTOBACKUP;
+
+
+<!-- Reset the “CONTROLFILE AUTOBACKUP” parameter -->
+
+rman target /
+
+CONFIGURE CONTROLFILE AUTOBACKUP CLEAR;
+
+
+<!-- What Is The Location of Control File Auto Backup? -->
+
+1. Default location => %OracleHome%/dbs
+2. Fast Recovery Area (FRA)
+3. User Defined Location
+
+
+<!-- How To Set The Location For Control File Auto Backup? -->
+
+step-1:
+rman target /
+
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK TO '/u01/app/oracle/backups/cf_%F';
+
+
+
+<!-- Set Control File Auto Backup To It’s Default Value -->
+
+rman target /
+
+CONFIGURE CONTROLFILE AUTOBACKUP FORMAT FOR DEVICE TYPE DISK CLEAR;
+
+
+<!-- 
+What is multiplexing of control file
+Why multiplexing is important
+Different ways of multiplexing control files
+How to multiplex a control file using SPFILE -->
+
+
+What is multiplexing of Control Files?
+
+Copying and maintaining an existing control file at different locations and informing database about these copies by modifying CONTROL_FILE parameter is called Multiplexing of control file.
+
+
+<!-- Why Multiplexing A Control File? -->
+
+Different Ways of Control File Multiplexing
+
+1. Using SPFILE, and
+2. Using PFILE also known as ‘INIT.ORA’
+
+
+<!-- How To Multiplex The Control File in Oracle -->
+
+SQLPLUS / AS SYSDBA
+
+SHOW PARAMETER SPFILE;  -- CHECK WHAT FILE USE DATABASE SPFILE OR PFILE
+
+
+SHOW PARAMETER CONTROL_FILES;
+
+ /u01/app/oracle/oradata/CLUSTER/control01.ctl
+
+ <!-- NOW WE ADD EXTER CONTROLFILE BY ALTER  -->
+
+ALTER SYSTEM SET CONTROL_FILES =
+  '/u01/app/oracle/oradata/CLUSTER/control01.ctl',
+  '/u01/app/oracle/fast_recovery_area/CLUSTER/control02.ctl',
+  '/u01/app/oracle/oradata/CLUSTER/control03.ctl'
+SCOPE=SPFILE;
+
+
+SHUTDOWN IMMEDIATE;
+
+<!-- Bash -->
+cp /u01/app/oracle/oradata/CLUSTER/control01.ctl /u01/app/oracle/oradata/CLUSTER/control03.ctl
+
+
+STARTUP
+
+
+SHOW PARAMETER CONTROL_FILES;
+
+
+SQL> SHOW PARAMETER SPFILE;
+
+NAME                                 TYPE        VALUE
+------------------------------------ ----------- ------------------------------
+spfile                               string      /u01/app/oracle/product/19.0.0
+                                                 /dbhome_1/dbs/spfilecluster.or
+                                                 a
+SQL>
+
+
+<!-- Switch From SPFILE To PFILE -->
+
