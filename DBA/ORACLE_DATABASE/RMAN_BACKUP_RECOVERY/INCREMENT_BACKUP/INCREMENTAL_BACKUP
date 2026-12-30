@@ -1,0 +1,3 @@
+What is Incremental backup?
+
+A backup copy which contains only those files which have been altered since the last full backup.

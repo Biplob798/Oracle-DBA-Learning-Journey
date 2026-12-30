@@ -1,0 +1,23 @@
+rman target /
+
+--this command only work when database is only online and avialable
+
+
+RMAN> restore validate database;
+
+Starting restore at 30-DEC-26
+using channel ORA_DISK_1
+
+channel ORA_DISK_1: starting validation of datafile backup set
+channel ORA_DISK_1: reading from backup piece /home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_nnnd0_TAG20261230T005324_om972o73_.bkp
+channel ORA_DISK_1: piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_nnnd0_TAG20261230T005324_om972o73_.bkp tag=TAG20261230T005324
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: validation complete, elapsed time: 00:01:07
+channel ORA_DISK_1: starting validation of datafile backup set
+channel ORA_DISK_1: reading from backup piece /home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_nnnd0_TAG20261230T011201_om985l5s_.bkp
+channel ORA_DISK_1: piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_nnnd0_TAG20261230T011201_om985l5s_.bkp tag=TAG20261230T011201
+channel ORA_DISK_1: restored backup piece 1
+channel ORA_DISK_1: validation complete, elapsed time: 00:00:01
+Finished restore at 30-DEC-26
+
+RMAN>

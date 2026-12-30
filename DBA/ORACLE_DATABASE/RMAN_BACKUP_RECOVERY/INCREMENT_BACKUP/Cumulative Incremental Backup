@@ -1,0 +1,24 @@
+rman target /
+
+RMAN> BACKUP INCREMENTAL LEVEL 1 CUMULATIVE DATABASE;
+
+Starting backup at 30-DEC-26
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting incremental level 1 datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00001 name=/u01/app/oracle/oradata/CLUSTER/system01.dbf
+input datafile file number=00003 name=/u01/app/oracle/oradata/CLUSTER/sysaux01.dbf
+input datafile file number=00004 name=/u01/app/oracle/oradata/CLUSTER/undotbs01.dbf
+input datafile file number=00005 name=/home/oracle/oracle_backup/rman_catalog_01.dbf
+input datafile file number=00007 name=/u01/app/oracle/oradata/CLUSTER/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 30-DEC-26
+channel ORA_DISK_1: finished piece 1 at 30-DEC-26
+piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_nnnd1_TAG20261230T012120_om98q0j2_.bkp tag=TAG20261230T012120 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:07
+Finished backup at 30-DEC-26
+
+Starting Control File Autobackup at 30-DEC-26
+piece handle=/home/oracle/CLUSTER/autobackup/2026_12_30/o1_mf_n_1253323287_om98q7v7_.bkp comment=NONE
+Finished Control File Autobackup at 30-DEC-26
+
+RMAN>

@@ -1,0 +1,118 @@
+[oracle@cluster ~]$ rman target /
+
+
+
+RMAN> SELECT USER FROM DUAL;
+
+
+
+USER
+--------------------------------------------------------------------------------
+
+SYS   
+
+
+
+RMAN> SELECT SYS_CONTEXT('USERENV','CON_NAME') "CONTAINER_NAME" FROM DUAL;
+
+
+
+CONTAINER_NAME
+--------------------------------------------------------------------------------
+
+cluster
+
+
+RMAN>
+
+
+
+
+
+RMAN> BACKUP INCREMENTAL LEVEL=0 DATABASE;
+
+Starting backup at 30-DEC-26
+using channel ORA_DISK_1
+RMAN-00571: ===========================================================
+RMAN-00569: =============== ERROR MESSAGE STACK FOLLOWS ===============
+RMAN-00571: ===========================================================
+RMAN-03009: failure of backup command on ORA_DISK_1 channel at 12/30/2026 00:38:05
+ORA-01013: user requested cancel of current operation
+
+RMAN> LIST BACKUP SUMMARY;
+
+
+List of Backups
+===============
+Key     TY LV S Device Type Completion Time #Pieces #Copies Compressed Tag
+------- -- -- - ----------- --------------- ------- ------- ---------- ---
+6       B  F  A DISK        20-DEC-26       1       1       NO         TAG20261220T065330
+8       B  F  A DISK        20-DEC-26       1       1       NO         TAG20261220T065828
+9       B  F  A DISK        23-DEC-26       1       1       NO         TAG20261223T064233
+10      B  F  A DISK        30-DEC-26       1       1       NO         TAG20261230T001928
+
+RMAN> CROSSCHECK BACKUP;
+
+using channel ORA_DISK_1
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/u01/app/oracle/fast_recovery_area/CLUSTER/autobackup/2026_12_20/o1_mf_s_1252479210_olhjfthf_.bkp RECID=6 STAMP=1252479210
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/u01/app/oracle/fast_recovery_area/CLUSTER/autobackup/2026_12_20/o1_mf_s_1252479508_olhjq54k_.bkp RECID=8 STAMP=1252479509
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/home/oracle/CLUSTER/autobackup/2026_12_23/o1_mf_s_1252737754_olqdxbdt_.bkp RECID=9 STAMP=1252737754
+crosschecked backup piece: found to be 'AVAILABLE'
+backup piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_ncnnf_TAG20261230T001928_om9531t9_.bkp RECID=10 STAMP=1253319569
+Crosschecked 4 objects
+
+
+RMAN> BACKUP AS COMPRESSED BACKUPSET INCREMENTAL LEVEL 0 DATABASE PLUS ARCHIVELOG;
+
+
+Starting backup at 30-DEC-26
+current log archived
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting compressed archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=15 RECID=9 STAMP=1253141978
+input archived log thread=1 sequence=16 RECID=11 STAMP=1253228633
+input archived log thread=1 sequence=17 RECID=13 STAMP=1253317357
+input archived log thread=1 sequence=18 RECID=15 STAMP=1253321588
+channel ORA_DISK_1: starting piece 1 at 30-DEC-26
+channel ORA_DISK_1: finished piece 1 at 30-DEC-26
+piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_annnn_TAG20261230T005308_om97251c_.bkp tag=TAG20261230T005308 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:15
+Finished backup at 30-DEC-26
+
+Starting backup at 30-DEC-26
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting compressed incremental level 0 datafile backup set
+channel ORA_DISK_1: specifying datafile(s) in backup set
+input datafile file number=00001 name=/u01/app/oracle/oradata/CLUSTER/system01.dbf
+input datafile file number=00003 name=/u01/app/oracle/oradata/CLUSTER/sysaux01.dbf
+input datafile file number=00004 name=/u01/app/oracle/oradata/CLUSTER/undotbs01.dbf
+input datafile file number=00005 name=/home/oracle/oracle_backup/rman_catalog_01.dbf
+input datafile file number=00007 name=/u01/app/oracle/oradata/CLUSTER/users01.dbf
+channel ORA_DISK_1: starting piece 1 at 30-DEC-26
+channel ORA_DISK_1: finished piece 1 at 30-DEC-26
+piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_nnnd0_TAG20261230T005324_om972o73_.bkp tag=TAG20261230T005324 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:55
+Finished backup at 30-DEC-26
+
+Starting backup at 30-DEC-26
+current log archived
+using channel ORA_DISK_1
+channel ORA_DISK_1: starting compressed archived log backup set
+channel ORA_DISK_1: specifying archived log(s) in backup set
+input archived log thread=1 sequence=19 RECID=18 STAMP=1253321660
+channel ORA_DISK_1: starting piece 1 at 30-DEC-26
+channel ORA_DISK_1: finished piece 1 at 30-DEC-26
+piece handle=/home/oracle/CLUSTER/backupset/2026_12_30/o1_mf_annnn_TAG20261230T005420_om974dd7_.bkp tag=TAG20261230T005420 comment=NONE
+channel ORA_DISK_1: backup set complete, elapsed time: 00:00:01
+Finished backup at 30-DEC-26
+
+Starting Control File Autobackup at 30-DEC-26
+piece handle=/home/oracle/CLUSTER/autobackup/2026_12_30/o1_mf_n_1253321661_om974g53_.bkp comment=NONE
+Finished Control File Autobackup at 30-DEC-26
+
+RMAN>
+
